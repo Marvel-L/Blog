@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Trash2, X } from 'lucide-react';
 import { useModalOverlay } from '@/hooks/useModalOverlay';
 import { CATEGORIES, PRIORITIES, type TaskCategory, type TaskPriority } from './model';
@@ -37,9 +38,11 @@ export function TaskEditor({
       setError(cause instanceof Error ? cause.message : '任务保存失败');
     }
   };
-  return (
+  if (typeof document === 'undefined') return null;
+  // Escape transformed page containers so the dialog stays fixed to the viewport.
+  return createPortal(
     <div
-      className="planner-backdrop"
+      className="planner-page planner-backdrop"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -153,6 +156,7 @@ export function TaskEditor({
           </footer>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

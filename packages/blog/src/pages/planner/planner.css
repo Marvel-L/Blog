@@ -981,12 +981,16 @@
   display: grid;
   place-items: center;
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .planner-dialog {
   width: 460px;
   max-width: 100%;
   max-height: calc(100dvh - 48px);
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 27px;
   border: 1px solid var(--planner-line);
   border-radius: 20px;
