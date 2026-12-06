@@ -119,14 +119,28 @@ func TestDailyPlannerValidation(t *testing.T) {
 func TestMonthlyPlannerMetadataPersistence(t *testing.T) {
 	f := setup(t)
 	cookie := f.login(t, "")
-	state := `{"version":1,"months":{"2026-11":[{"id":"goal","text":"月度目标","completed":false,"category":"learning","priority":"high"}]}}`
+	state := `{"version":1,"months":{"2026-11":[{"id":"goal","text":"月度目标","completed":true,"category":"learning","priority":"high","completedMonth":"2026-12"}]}}`
 	w := f.request("PUT", "/api/v1/planner/dashboard", cookie, dailyBody(0, "11111111-1111-4111-8111-111111111111", state), cfg.Origin)
 	requireStatus(t, w, 200)
 	var markdown string
 	if err := f.db.Pool.QueryRow(ctx, "SELECT markdown FROM monthly_planners").Scan(&markdown); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(markdown, "category:learning priority:high") {
+	if !strings.Contains(markdown, "category:learning priority:high completedMonth:2026-12") {
 		t.Fatal("metadata lost in GitHub Markdown")
+	}
+	w = f.request("GET", "/api/v1/planner/dashboard", cookie, "", "")
+	requireStatus(t, w, 200)
+	var response struct {
+		Planner struct {
+			State json.RawMessage `json:"state"`
+		} `json:"planner"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	months, ok := decodePlannerState(response.Planner.State)
+	if !ok || len(months["2026-11"]) != 1 || months["2026-11"][0].CompletedMonth != "2026-12" {
+		t.Fatal("completion month lost on readback")
 	}
 }

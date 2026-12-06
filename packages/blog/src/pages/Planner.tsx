@@ -35,6 +35,8 @@ import './planner/planner.css';
 
 const PlannerSync = lazy(() => import('./planner/PlannerSync'));
 const PROJECT_FILE_URL = '/planner-data/monthly-planner.md';
+const PLANNER_VIEW_STORAGE_KEY = 'd-blog-planner-view-v1';
+type MonthlyTaskEntry = { month: string; task: MonthlyTask };
 
 export const Planner = () => {
   const [state, setState] = useState<MonthlyPlannerState>(emptyPlannerState);
@@ -51,7 +53,7 @@ export const Planner = () => {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('order');
   const [primary, setPrimary] = useState<'daily' | 'monthly'>('daily');
-  const [editor, setEditor] = useState<MonthlyTask | null>(null);
+  const [editor, setEditor] = useState<MonthlyTaskEntry | null>(null);
   const mounted = useRef(false);
   const projectFileLoaded = useRef(false);
   const anonymousBaseline = useRef<MonthlyPlannerState | null>(null);
@@ -61,6 +63,14 @@ export const Planner = () => {
     setMessage(text);
     setUndo(restore ? () => restore : null);
   }, []);
+  const selectPrimary = (view: 'daily' | 'monthly') => {
+    setPrimary(view);
+    try {
+      localStorage.setItem(PLANNER_VIEW_STORAGE_KEY, view);
+    } catch {
+      // Keep switching views usable when browser storage is unavailable.
+    }
+  };
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(
@@ -82,6 +92,12 @@ export const Planner = () => {
     setSelectedYear(now.getFullYear());
     setSelectedMonth(now.getMonth() + 1);
     setToday(dateKey(now));
+    try {
+      const savedView = localStorage.getItem(PLANNER_VIEW_STORAGE_KEY);
+      if (savedView === 'daily' || savedView === 'monthly') setPrimary(savedView);
+    } catch {
+      // Keep the default view when browser storage is unavailable.
+    }
     void (async () => {
       try {
         const response = await fetch(assetUrl(PROJECT_FILE_URL), {
@@ -194,32 +210,54 @@ export const Planner = () => {
   }, []);
   const key = monthKey(selectedYear, selectedMonth);
   const tasks = useMemo(() => tasksFor(state, selectedYear, selectedMonth), [state, selectedYear, selectedMonth]);
+  const carryover = useMemo<MonthlyTaskEntry[]>(
+    () =>
+      Object.keys(state.months)
+        .filter((month) => month < key)
+        .sort()
+        .reverse()
+        .flatMap((month) =>
+          state.months[month]
+            .filter(
+              (task) =>
+                (!task.completed && key === today.slice(0, 7)) || (task.completed && task.completedMonth === key),
+            )
+            .map((task) => ({ month, task })),
+        ),
+    [state, key, today],
+  );
+  const listedTasks = useMemo(
+    () => [...carryover, ...tasks.map((task) => ({ month: key, task }))],
+    [carryover, tasks, key],
+  );
   const progress = useMemo(
     () => taskProgress(state, selectedYear, selectedMonth),
     [state, selectedYear, selectedMonth],
   );
   const completed = tasks.filter((task) => task.completed).length;
+  const listedCompleted = listedTasks.filter(({ task }) => task.completed).length;
   const visible = useMemo(
     () =>
-      tasks
+      listedTasks
         .filter(
-          (task) =>
+          ({ task }) =>
             (filter === 'all' || task.completed === (filter === 'done')) &&
             `${task.text} ${CATEGORIES[task.category ?? 'other']}`.toLowerCase().includes(query.trim().toLowerCase()),
         )
-        .map((task, index) => ({ task, index }))
+        .map((entry, index) => ({ entry, index }))
         .sort((a, b) =>
           sort === 'priority'
-            ? Number(b.task.priority === 'high') - Number(a.task.priority === 'high') || a.index - b.index
+            ? Number(b.entry.task.priority === 'high') - Number(a.entry.task.priority === 'high') || a.index - b.index
             : a.index - b.index,
         )
-        .map(({ task }) => task),
-    [tasks, filter, query, sort],
+        .map(({ entry }) => entry),
+    [listedTasks, filter, query, sort],
   );
-  const updateTasks = (next: MonthlyTask[]) => {
+  const visibleCarryover = visible.filter((entry) => entry.month !== key);
+  const updateTasks = (next: MonthlyTask[], month = key) => {
     anonymousEdited.current = !userRef.current;
     setState((current) => {
-      const result = { ...current, months: { ...current.months, [key]: next } };
+      const result = { ...current, months: { ...current.months, [month]: next } };
       return parsePlannerState(JSON.stringify(result));
     });
   };
@@ -249,32 +287,36 @@ export const Planner = () => {
       notify((cause as Error).message);
     }
   };
-  const restore = (deleted: MonthlyTask[]) => {
+  const restore = (deleted: MonthlyTask[], month = key) => {
     anonymousEdited.current = !userRef.current;
     setState((current) => {
-      const existing = current.months[key] ?? [];
+      const existing = current.months[month] ?? [];
       return {
         ...current,
         months: {
           ...current.months,
-          [key]: [...existing, ...deleted.filter((task) => !existing.some((entry) => entry.id === task.id))],
+          [month]: [...existing, ...deleted.filter((task) => !existing.some((entry) => entry.id === task.id))],
         },
       };
     });
   };
-  const remove = (task: MonthlyTask) => {
-    updateTasks(tasks.filter((entry) => entry.id !== task.id));
+  const remove = ({ month, task }: MonthlyTaskEntry) => {
+    updateTasks(
+      (state.months[month] ?? []).filter((entry) => entry.id !== task.id),
+      month,
+    );
     setEditor(null);
-    notify('已删除月度目标', () => restore([task]));
+    notify('已删除月度目标', () => restore([task], month));
   };
   const save = (fields: TaskFields) => {
     if (editor)
       updateTasks(
-        tasks.map((task) =>
-          task.id === editor.id
+        (state.months[editor.month] ?? []).map((task) =>
+          task.id === editor.task.id
             ? { ...task, text: fields.text, category: fields.category, priority: fields.priority }
             : task,
         ),
+        editor.month,
       );
     setEditor(null);
     notify('目标已保存');
@@ -287,6 +329,58 @@ export const Planner = () => {
   const shiftMonth = (offset: number) => {
     const next = selectedYear * 12 + selectedMonth - 1 + offset;
     selectMonth(Math.floor(next / 12), (next % 12) + 1);
+  };
+  const renderTask = (entry: MonthlyTaskEntry) => {
+    const { month, task } = entry;
+    const overdue = !task.completed && month < today.slice(0, 7);
+    return (
+      <article
+        key={`${month}:${task.id}`}
+        className={`planner-task-row ${task.completed ? 'is-completed' : ''} ${overdue ? 'is-overdue' : ''}`}
+      >
+        <button
+          className="planner-check"
+          aria-label={`${task.completed ? '取消完成' : '完成'} ${task.text}`}
+          aria-pressed={task.completed}
+          onClick={() =>
+            updateTasks(
+              (state.months[month] ?? []).map((item) => {
+                if (item.id !== task.id) return item;
+                const { completedMonth: _completedMonth, ...rest } = item;
+                return item.completed
+                  ? { ...rest, completed: false }
+                  : { ...rest, completed: true, completedMonth: today.slice(0, 7) };
+              }),
+              month,
+            )
+          }
+        >
+          {task.completed && <Check />}
+        </button>
+        <div>
+          <button className="planner-task-title" onClick={() => setEditor(entry)}>
+            {task.text}
+          </button>
+          <div className="planner-task-meta">
+            {(month < today.slice(0, 7) || month !== key) && (
+              <button
+                className={`planner-tag ${overdue ? 'planner-overdue-month' : ''}`}
+                aria-label={`查看 ${month} 月的目标`}
+                onClick={() => selectMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)))}
+              >
+                {month} · {task.completed ? '已完成' : '未完成'}
+              </button>
+            )}
+            {task.completedMonth && <span>{task.completedMonth} 完成</span>}
+            <span className="planner-tag">{CATEGORIES[task.category ?? 'other']}</span>
+            {task.priority === 'high' && <span className="planner-tag planner-priority">优先</span>}
+          </div>
+        </div>
+        <button className="planner-icon planner-edit" aria-label={`编辑 ${task.text}`} onClick={() => setEditor(entry)}>
+          <MoreHorizontal />
+        </button>
+      </article>
+    );
   };
   const connect = () => window.dispatchEvent(new Event('dblog-planner-sync-open'));
   return (
@@ -357,7 +451,7 @@ export const Planner = () => {
             <button
               aria-pressed={primary === 'daily'}
               aria-controls="planner-daily-view"
-              onClick={() => setPrimary('daily')}
+              onClick={() => selectPrimary('daily')}
             >
               <CalendarDays />
               每日遗留
@@ -365,7 +459,7 @@ export const Planner = () => {
             <button
               aria-pressed={primary === 'monthly'}
               aria-controls="planner-monthly-view"
-              onClick={() => setPrimary('monthly')}
+              onClick={() => selectPrimary('monthly')}
             >
               <Flag />
               月视图
@@ -429,9 +523,9 @@ export const Planner = () => {
                 <div className="planner-tabs" aria-label="月度目标筛选">
                   {(
                     [
-                      ['all', '全部', tasks.length],
-                      ['open', '未完成', tasks.length - completed],
-                      ['done', '已完成', completed],
+                      ['all', '全部', listedTasks.length],
+                      ['open', '未完成', listedTasks.length - listedCompleted],
+                      ['done', '已完成', listedCompleted],
                     ] as const
                   ).map(([value, label, count]) => (
                     <button
@@ -457,49 +551,27 @@ export const Planner = () => {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   aria-label="搜索月度目标"
-                  placeholder="搜索这个月的目标…"
+                  placeholder={carryover.length ? '搜索本月及往月目标…' : '搜索这个月的目标…'}
                 />
               </label>
               <div className="planner-task-list">
-                {visible.map((task) => (
-                  <article key={task.id} className={`planner-task-row ${task.completed ? 'is-completed' : ''}`}>
-                    <button
-                      className="planner-check"
-                      aria-label={`${task.completed ? '取消完成' : '完成'} ${task.text}`}
-                      aria-pressed={task.completed}
-                      onClick={() =>
-                        updateTasks(
-                          tasks.map((entry) =>
-                            entry.id === task.id ? { ...entry, completed: !entry.completed } : entry,
-                          ),
-                        )
-                      }
-                    >
-                      {task.completed && <Check />}
-                    </button>
-                    <div>
-                      <button className="planner-task-title" onClick={() => setEditor(task)}>
-                        {task.text}
-                      </button>
-                      <div className="planner-task-meta">
-                        <span className="planner-tag">{CATEGORIES[task.category ?? 'other']}</span>
-                        {task.priority === 'high' && <span className="planner-tag planner-priority">优先</span>}
-                      </div>
+                {visibleCarryover.length > 0 && (
+                  <section className="planner-carryover" aria-label="往月目标">
+                    <div className="planner-carryover-heading">
+                      <h3>往月任务</h3>
+                      <span>{visibleCarryover.length} 项</span>
                     </div>
-                    <button
-                      className="planner-icon planner-edit"
-                      aria-label={`编辑 ${task.text}`}
-                      onClick={() => setEditor(task)}
-                    >
-                      <MoreHorizontal />
-                    </button>
-                  </article>
-                ))}
+                    {visibleCarryover.map(renderTask)}
+                  </section>
+                )}
+                {visible.filter((entry) => entry.month === key).map(renderTask)}
                 {visible.length === 0 && (
                   <div className="planner-empty">
                     <Flag />
-                    <h3>{!ready ? '正在读取计划' : tasks.length === 0 ? '这个月还没有目标' : '没有匹配的目标'}</h3>
-                    <p>{tasks.length === 0 ? '在下方输入目标，回车添加。' : '试试其他关键词，或切换筛选。'}</p>
+                    <h3>
+                      {!ready ? '正在读取计划' : listedTasks.length === 0 ? '这个月还没有目标' : '没有匹配的目标'}
+                    </h3>
+                    <p>{listedTasks.length === 0 ? '在下方输入目标，回车添加。' : '试试其他关键词，或切换筛选。'}</p>
                   </div>
                 )}
               </div>
@@ -518,13 +590,29 @@ export const Planner = () => {
                 </button>
               </form>
               <footer className="planner-list-footer">
-                <span>{tasks.length - completed} 个目标待完成</span>
+                <span>
+                  {listedTasks.length - listedCompleted} 个目标待完成
+                  {carryover.length > 0 && ` · 往月 ${carryover.filter(({ task }) => !task.completed).length} 个`}
+                </span>
                 <button
-                  disabled={completed === 0}
+                  disabled={listedCompleted === 0}
                   onClick={() => {
-                    const deleted = tasks.filter((task) => task.completed);
-                    updateTasks(tasks.filter((task) => !task.completed));
-                    notify('已整理完成目标', () => restore(deleted));
+                    const deleted = listedTasks.filter(({ task }) => task.completed);
+                    const months = [...new Set(deleted.map(({ month }) => month))];
+                    for (const month of months) {
+                      const ids = new Set(deleted.filter((entry) => entry.month === month).map(({ task }) => task.id));
+                      updateTasks(
+                        (state.months[month] ?? []).filter((task) => !ids.has(task.id)),
+                        month,
+                      );
+                    }
+                    notify('已整理完成目标', () => {
+                      for (const month of months)
+                        restore(
+                          deleted.filter((entry) => entry.month === month).map(({ task }) => task),
+                          month,
+                        );
+                    });
                   }}
                 >
                   整理已完成
@@ -560,11 +648,11 @@ export const Planner = () => {
           daily={false}
           editing
           initial={{
-            text: editor.text,
+            text: editor.task.text,
             note: '',
             date: today,
-            category: editor.category ?? 'other',
-            priority: editor.priority ?? 'normal',
+            category: editor.task.category ?? 'other',
+            priority: editor.task.priority ?? 'normal',
           }}
           onClose={() => setEditor(null)}
           onSave={save}

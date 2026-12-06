@@ -13,6 +13,7 @@ import (
 type plannerTask struct {
 	ID, Text           string
 	Completed          bool
+	CompletedMonth     string
 	Category, Priority string
 }
 
@@ -45,7 +46,7 @@ func decodePlannerState(raw json.RawMessage) (map[string][]plannerTask, bool) {
 			var t map[string]json.RawMessage
 			err := json.Unmarshal(rawTask, &t)
 			for key := range t {
-				if key != "id" && key != "text" && key != "completed" && key != "category" && key != "priority" {
+				if key != "id" && key != "text" && key != "completed" && key != "completedMonth" && key != "category" && key != "priority" {
 					return nil, false
 				}
 			}
@@ -63,6 +64,16 @@ func decodePlannerState(raw json.RawMessage) (map[string][]plannerTask, bool) {
 				}
 			}
 			ids[id] = true
+			completed := string(t["completed"]) == "true"
+			var completedMonth string
+			if raw, exists := t["completedMonth"]; exists {
+				var valid bool
+				completedMonth, valid = text(raw)
+				date, err := time.Parse("2006-01", completedMonth)
+				if !valid || err != nil || len(completedMonth) != 7 || date.Year() < 1970 || !completed {
+					return nil, false
+				}
+			}
 			var category, priority string
 			if raw, exists := t["category"]; exists {
 				if json.Unmarshal(raw, &category) != nil || (category != "work" && category != "learning" && category != "life" && category != "other") {
@@ -74,7 +85,7 @@ func decodePlannerState(raw json.RawMessage) (map[string][]plannerTask, bool) {
 					return nil, false
 				}
 			}
-			result[key] = append(result[key], plannerTask{ID: id, Text: strings.TrimSpace(content), Completed: string(t["completed"]) == "true", Category: category, Priority: priority})
+			result[key] = append(result[key], plannerTask{ID: id, Text: strings.TrimSpace(content), Completed: completed, CompletedMonth: completedMonth, Category: category, Priority: priority})
 		}
 	}
 	return result, true
@@ -115,6 +126,9 @@ func plannerMarkdown(raw json.RawMessage) (string, bool) {
 			}
 			if task.Priority != "" {
 				meta += " priority:" + task.Priority
+			}
+			if task.CompletedMonth != "" {
+				meta += " completedMonth:" + task.CompletedMonth
 			}
 			fmt.Fprintf(&out, "- [%s] %s <!-- id:%s%s -->\n", mark, clean, task.ID, meta)
 		}

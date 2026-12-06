@@ -312,6 +312,10 @@
   gap: 9px;
   padding: 14px 15px;
 }
+.planner-layout[data-primary='daily'] > .planner-monthly .planner-carryover-heading {
+  padding-left: 15px;
+  padding-right: 15px;
+}
 .planner-layout[data-primary='daily'] > .planner-monthly .planner-quick-add {
   margin: 4px 15px 6px;
 }
@@ -470,6 +474,36 @@
 }
 .planner-task-row:last-child {
   border-bottom: 0;
+}
+.planner-carryover {
+  background: color-mix(in srgb, var(--planner-danger) 5%, var(--planner-surface));
+  border-bottom: 1px solid var(--planner-line);
+}
+.planner-carryover-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 21px 0;
+  color: var(--planner-danger);
+  font-size: 11px;
+}
+.planner-carryover-heading h3 {
+  font-size: inherit;
+  font-weight: 600;
+}
+.planner-task-row.is-overdue .planner-task-title {
+  color: var(--planner-danger);
+}
+.planner-task-meta .planner-overdue-month {
+  color: var(--planner-danger);
+  background: color-mix(in srgb, var(--planner-danger) 10%, var(--planner-surface));
+}
+.planner-overdue-month:hover {
+  text-decoration: underline;
+}
+.planner-task-row.is-overdue .planner-check {
+  border-color: var(--planner-danger);
 }
 .planner-check {
   width: 20px;
@@ -1173,7 +1207,8 @@
     gap: 8px;
   }
   .planner-panel-head,
-  .planner-task-row {
+  .planner-task-row,
+  .planner-carryover-heading {
     padding-left: 16px;
     padding-right: 16px;
   }

@@ -3,6 +3,25 @@ import { parsePlannerMarkdown, plannerToMarkdown } from './markdown';
 import { emptyPlannerState, monthKey, parsePlannerState, samePlannerData, taskProgress } from './model';
 
 describe('月度计划模型', () => {
+  it('跨月完成记录可通过 JSON 和 Markdown 保存，旧任务保持兼容', () => {
+    const task = { id: 'carry', text: '往月任务', completed: true, completedMonth: '2026-01' };
+    const state = parsePlannerState(
+      JSON.stringify({
+        version: 1,
+        months: { '2025-12': [task], '2026-01': [{ id: 'old', text: '旧任务', completed: true }] },
+      }),
+    );
+    expect(plannerToMarkdown(state)).toContain('completedMonth:2026-01');
+    expect(parsePlannerMarkdown(plannerToMarkdown(state))).toEqual(state);
+    for (const invalid of [
+      { ...task, completed: false },
+      { ...task, completedMonth: '2026-13' },
+      { ...task, completedMonth: '1969-12' },
+      { ...task, completedMonth: null },
+    ]) {
+      expect(() => parsePlannerState(JSON.stringify({ version: 1, months: { '2025-12': [invalid] } }))).toThrow();
+    }
+  });
   it('新分类和优先级可以与旧任务一起完成 Markdown 往返', () => {
     const state = parsePlannerState(
       JSON.stringify({

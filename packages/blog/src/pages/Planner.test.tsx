@@ -46,6 +46,22 @@ vi.mock('./planner/PlannerSync', async () => {
   };
 });
 const markdown = '# Monthly Planner\n\n## 2026-01\n\n- [ ] 保留原待办 <!-- id:existing -->\n';
+const historicalState: MonthlyPlannerState = {
+  version: 1,
+  months: {
+    '2024-11': [{ id: 'existing', text: '跨年遗留目标', completed: false }],
+    '2025-11': [{ id: 'older', text: '前几个月的目标', completed: false, priority: 'high' }],
+    '2025-12': [
+      { id: 'previous', text: '上个月的目标', completed: false },
+      { id: 'finished', text: '往月已完成目标', completed: true },
+    ],
+    '2026-01': [
+      { id: 'existing', text: '保留原待办', completed: false },
+      { id: 'current-done', text: '本月已完成目标', completed: true },
+    ],
+    '2026-02': [{ id: 'future', text: '未来的目标', completed: false }],
+  },
+};
 const dailyTask = {
   id: 'carry',
   text: '昨天没做完的事',
@@ -95,6 +111,11 @@ const mount = async () => {
   await screen.findByRole('button', { name: '测试连接' });
   return view;
 };
+const mountHistorical = async () => {
+  vi.stubEnv('DEV', false);
+  localStorage.setItem(PLANNER_STORAGE_KEY, JSON.stringify(historicalState));
+  return mount();
+};
 describe('Planner 工作台', () => {
   it('默认以每日遗留为主视图，月视图作为副栏同屏展示', async () => {
     await mount();
@@ -113,6 +134,133 @@ describe('Planner 工作台', () => {
     expect(screen.getByRole('region', { name: '每日遗留' })).toBeVisible();
     expect(screen.getByRole('region', { name: '月度目标' })).toBeVisible();
     expect(screen.getByLabelText('查看遗留日期')).toBeVisible();
+  });
+  it('刷新或重新进入页面时恢复上次选中的主视图', async () => {
+    let view = await mount();
+    for (const [primary, label] of [
+      ['monthly', '月视图'],
+      ['daily', '每日遗留'],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      view.unmount();
+      view = await mount();
+      expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+      expect(view.container.querySelector('.planner-layout')).toHaveAttribute('data-primary', primary);
+    }
+  });
+  it('本月汇总跨年和多个月的未完成目标，红色标出来源，原月份仍可查看', async () => {
+    await mountHistorical();
+    const carryover = screen.getByRole('region', { name: '往月目标' });
+    expect(within(carryover).getAllByRole('article')).toHaveLength(3);
+    expect(within(carryover).getByText('上个月的目标').closest('article')).toHaveClass('is-overdue');
+    expect(within(carryover).getByText('2025-12 · 未完成')).toHaveClass('planner-overdue-month');
+    expect(within(carryover).getByText('跨年遗留目标')).toBeInTheDocument();
+    expect(screen.queryByText('往月已完成目标')).not.toBeInTheDocument();
+    expect(screen.queryByText('未来的目标')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: '本月完成率' })).toHaveAttribute('aria-valuenow', '50');
+    const monthly = screen.getByRole('region', { name: '月度目标' });
+    expect(within(monthly).getByRole('button', { name: /^全部/ })).toHaveTextContent('5');
+    expect(within(monthly).getByRole('button', { name: /^未完成/ })).toHaveTextContent('4');
+    fireEvent.click(within(carryover).getByRole('button', { name: '查看 2025-12 月的目标' }));
+    expect(screen.getByLabelText('选择月份')).toHaveValue('2025-12');
+    expect(screen.queryByRole('region', { name: '往月目标' })).not.toBeInTheDocument();
+    expect(screen.getByText('上个月的目标').closest('article')).toHaveClass('is-overdue');
+    expect(screen.getByText('往月已完成目标').closest('article')).toHaveClass('is-completed');
+    expect(screen.queryByText('跨年遗留目标')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('选择月份'), { target: { value: '2026-02' } });
+    expect(screen.getByText('未来的目标')).toBeInTheDocument();
+    expect(screen.queryByText('上个月的目标')).not.toBeInTheDocument();
+  });
+  it('本月完成遗留目标后继续展示，完成筛选、刷新和原月份状态一致', async () => {
+    let view = await mountHistorical();
+    fireEvent.click(screen.getByRole('button', { name: '完成 跨年遗留目标' }));
+    expect(screen.getByText('跨年遗留目标').closest('article')).toHaveClass('is-completed');
+    expect(screen.getByText('跨年遗留目标').closest('article')).not.toHaveClass('is-overdue');
+    expect(screen.getByText('2024-11 · 已完成')).toBeInTheDocument();
+    const monthly = screen.getByRole('region', { name: '月度目标' });
+    expect(within(monthly).getByRole('button', { name: /^全部/ })).toHaveTextContent('5');
+    expect(within(monthly).getByRole('button', { name: /^已完成/ })).toHaveTextContent('2');
+    expect(within(monthly).getByRole('button', { name: /^未完成/ })).toHaveTextContent('3');
+    fireEvent.click(within(monthly).getByRole('button', { name: /^已完成/ }));
+    expect(screen.getByText('跨年遗留目标')).toBeInTheDocument();
+    fireEvent.click(within(monthly).getByRole('button', { name: /^未完成/ }));
+    expect(screen.queryByText('跨年遗留目标')).not.toBeInTheDocument();
+    fireEvent.click(within(monthly).getByRole('button', { name: /^全部/ }));
+    expect(screen.getByRole('button', { name: '完成 保留原待办' })).toHaveAttribute('aria-pressed', 'false');
+    const saved: MonthlyPlannerState = JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!);
+    expect(saved.months['2024-11'][0].completed).toBe(true);
+    expect(saved.months['2024-11'][0].completedMonth).toBe('2026-01');
+    expect(saved.months['2026-01']).toEqual(historicalState.months['2026-01']);
+    view.unmount();
+    view = await mount();
+    expect(screen.getByRole('button', { name: '取消完成 跨年遗留目标' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.change(screen.getByLabelText('选择月份'), { target: { value: '2024-11' } });
+    expect(screen.getByRole('button', { name: '取消完成 跨年遗留目标' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '本月' }));
+    fireEvent.click(screen.getByRole('button', { name: '取消完成 跨年遗留目标' }));
+    expect(screen.getByText('跨年遗留目标').closest('article')).toHaveClass('is-overdue');
+    expect(JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!).months['2024-11'][0]).not.toHaveProperty(
+      'completedMonth',
+    );
+    fireEvent.change(screen.getByLabelText('选择月份'), { target: { value: '2024-11' } });
+    expect(screen.getByRole('button', { name: '完成 跨年遗留目标' })).toHaveAttribute('aria-pressed', 'false');
+  });
+  it('之后的月份不混入往月已完成任务，回到实际完成月仍能查看', async () => {
+    const view = await mountHistorical();
+    fireEvent.click(screen.getByRole('button', { name: '完成 跨年遗留目标' }));
+    view.unmount();
+    vi.setSystemTime(new Date('2026-02-07T12:00:00'));
+    render(<Planner />);
+    await screen.findByText('未来的目标');
+    expect(screen.queryByText('跨年遗留目标')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('选择月份'), { target: { value: '2026-01' } });
+    expect(screen.getByRole('button', { name: '取消完成 跨年遗留目标' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('上个月的目标')).not.toBeInTheDocument();
+  });
+  it('整理已完成涵盖本月完成的往月任务，撤销恢复来源与完成月份', async () => {
+    await mountHistorical();
+    fireEvent.click(screen.getByRole('button', { name: '完成 跨年遗留目标' }));
+    fireEvent.click(screen.getByRole('button', { name: '整理已完成' }));
+    expect(screen.queryByText('跨年遗留目标')).not.toBeInTheDocument();
+    expect(screen.queryByText('本月已完成目标')).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!).months['2024-11']).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: '撤销' }));
+    expect(screen.getByRole('button', { name: '取消完成 跨年遗留目标' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('本月已完成目标')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!).months['2024-11'][0].completedMonth).toBe('2026-01');
+  });
+  it('遗留目标参与搜索、筛选和排序，编辑删除及跨月撤销均更新原任务', async () => {
+    await mountHistorical();
+    const monthly = screen.getByRole('region', { name: '月度目标' });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '跨年' } });
+    expect(screen.getByText('跨年遗留目标')).toBeInTheDocument();
+    expect(screen.queryByText('上个月的目标')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(within(monthly).getByRole('button', { name: /^已完成/ }));
+    expect(screen.getByText('本月已完成目标')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '往月目标' })).not.toBeInTheDocument();
+    fireEvent.click(within(monthly).getByRole('button', { name: /^未完成/ }));
+    fireEvent.change(screen.getByLabelText('目标排序'), { target: { value: 'priority' } });
+    expect(within(screen.getByRole('region', { name: '往月目标' })).getAllByRole('article')[0]).toHaveTextContent(
+      '前几个月的目标',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '编辑 上个月的目标' }));
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('任务名称'), {
+      target: { value: '上个月的目标已修改' },
+    });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存任务' }));
+    expect(JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!).months['2025-12'][0].text).toBe('上个月的目标已修改');
+    fireEvent.click(screen.getByRole('button', { name: '编辑 上个月的目标已修改' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '删除' }));
+    fireEvent.change(screen.getByLabelText('选择月份'), { target: { value: '2026-02' } });
+    fireEvent.click(screen.getByRole('button', { name: '撤销' }));
+    expect(screen.queryByText('上个月的目标已修改')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '本月' }));
+    expect(screen.getByText('上个月的目标已修改')).toBeInTheDocument();
+    const saved: MonthlyPlannerState = JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY)!);
+    expect(saved.months['2025-12']).toHaveLength(2);
+    expect(saved.months['2026-01']).toEqual(historicalState.months['2026-01']);
+    expect(saved.months['2026-02']).toEqual(historicalState.months['2026-02']);
   });
   it('月视图与每日日期独立，主副切换保留日期、筛选和搜索', async () => {
     await mount();
@@ -248,6 +396,9 @@ describe('Planner 工作台', () => {
     expect(screen.getByText('项目 Markdown 读取失败，已使用浏览器缓存。')).toBeInTheDocument();
   });
   it('SSR 首帧确定且不发起账号、日期或文件读写', () => {
+    localStorage.setItem('d-blog-planner-view-v1', 'monthly');
+    const readStorage = vi.spyOn(Storage.prototype, 'getItem');
+    const writeStorage = vi.spyOn(Storage.prototype, 'setItem');
     const first = renderToString(<Planner />);
     const headings = new DOMParser().parseFromString(first, 'text/html').querySelectorAll('h1');
     expect(headings).toHaveLength(1);
@@ -259,5 +410,7 @@ describe('Planner 工作台', () => {
     expect(first).toContain('月视图');
     expect(first).not.toContain('把日子，慢慢理顺。');
     expect(fetch).not.toHaveBeenCalled();
+    expect(readStorage).not.toHaveBeenCalled();
+    expect(writeStorage).not.toHaveBeenCalled();
   });
 });

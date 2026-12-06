@@ -28,3 +28,21 @@ func TestPlannerStateAndMarkdown(t *testing.T) {
 		t.Fatal("server text limit differs from frontend UTF-16 limit")
 	}
 }
+
+func TestPlannerCompletionMonth(t *testing.T) {
+	state := `{"version":1,"months":{"2025-12":[{"id":"carry","text":"往月任务","completed":true,"completedMonth":"2026-01"}]}}`
+	markdown, ok := plannerMarkdown(json.RawMessage(state))
+	if !ok || !strings.Contains(markdown, "- [x] 往月任务 <!-- id:carry completedMonth:2026-01 -->") {
+		t.Fatal("completion month lost in Markdown")
+	}
+	for _, raw := range []string{
+		strings.Replace(state, `"completed":true`, `"completed":false`, 1),
+		strings.Replace(state, `"completedMonth":"2026-01"`, `"completedMonth":null`, 1),
+		strings.Replace(state, `"2026-01"`, `"2026-13"`, 1),
+		strings.Replace(state, `"2026-01"`, `"1969-12"`, 1),
+	} {
+		if _, ok := plannerMarkdown(json.RawMessage(raw)); ok {
+			t.Fatal("invalid completion month accepted")
+		}
+	}
+}

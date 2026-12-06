@@ -6,6 +6,7 @@ export type MonthlyTask = {
   id: string;
   text: string;
   completed: boolean;
+  completedMonth?: string;
   category?: TaskCategory;
   priority?: TaskPriority;
 };
@@ -42,7 +43,14 @@ export const parsePlannerState = (raw: string): MonthlyPlannerState => {
     months[key] = tasks.map((task) => {
       if (
         !isObject(task) ||
-        Object.keys(task).some((key) => !['id', 'text', 'completed', 'category', 'priority'].includes(key)) ||
+        Object.keys(task).some(
+          (key) => !['id', 'text', 'completed', 'completedMonth', 'category', 'priority'].includes(key),
+        ) ||
+        (task.completedMonth !== undefined &&
+          (typeof task.completedMonth !== 'string' ||
+            !MONTH_KEY.test(task.completedMonth) ||
+            Number(task.completedMonth.slice(0, 4)) < 1970 ||
+            task.completed !== true)) ||
         (task.category !== undefined &&
           (typeof task.category !== 'string' || !Object.hasOwn(CATEGORIES, task.category))) ||
         (task.priority !== undefined &&
@@ -62,6 +70,7 @@ export const parsePlannerState = (raw: string): MonthlyPlannerState => {
         id: task.id,
         text: task.text.trim(),
         completed: task.completed,
+        ...(task.completedMonth !== undefined ? { completedMonth: task.completedMonth } : {}),
         ...(task.category !== undefined ? { category: task.category as TaskCategory } : {}),
         ...(task.priority !== undefined ? { priority: task.priority as TaskPriority } : {}),
       };

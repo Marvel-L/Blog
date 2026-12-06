@@ -11,7 +11,7 @@ import {
 const HEADER = '# Monthly Planner';
 const SECTION = /^##\s+(\d{4})-(0[1-9]|1[0-2])\s*$/;
 const TASK =
-  /^-\s+\[([ xX])\]\s+(.+?)(?:\s+<!--\s*id:([A-Za-z0-9_-]{1,120})(?:\s+category:(work|learning|life|other))?(?:\s+priority:(normal|high))?\s*-->)?\s*$/;
+  /^-\s+\[([ xX])\]\s+(.+?)(?:\s+<!--\s*id:([A-Za-z0-9_-]{1,120})(?:\s+category:(work|learning|life|other))?(?:\s+priority:(normal|high))?(?:\s+completedMonth:(\d{4}-(?:0[1-9]|1[0-2])))?\s*-->)?\s*$/;
 const hash = (input: string) => {
   let value = 2166136261;
   for (const character of input) {
@@ -51,6 +51,7 @@ export const parsePlannerMarkdown = (markdown: string): MonthlyPlannerState => {
       completed: task[1].toLowerCase() === 'x',
       ...(task[4] ? { category: task[4] as TaskCategory } : {}),
       ...(task[5] ? { priority: task[5] as TaskPriority } : {}),
+      ...(task[6] ? { completedMonth: task[6] } : {}),
     });
     if (state.months[current].length > 300) throw new Error('每月最多支持 300 个任务');
   }
@@ -73,7 +74,7 @@ export const plannerToMarkdown = (state: MonthlyPlannerState): string => {
     lines.push(`## ${key}`, '');
     for (const task of parsed.months[key]) {
       lines.push(
-        `- [${task.completed ? 'x' : ' '}] ${safeText(task.text)} <!-- id:${task.id}${task.category ? ` category:${task.category}` : ''}${task.priority ? ` priority:${task.priority}` : ''} -->`,
+        `- [${task.completed ? 'x' : ' '}] ${safeText(task.text)} <!-- id:${task.id}${task.category ? ` category:${task.category}` : ''}${task.priority ? ` priority:${task.priority}` : ''}${task.completedMonth ? ` completedMonth:${task.completedMonth}` : ''} -->`,
       );
     }
     lines.push('');
