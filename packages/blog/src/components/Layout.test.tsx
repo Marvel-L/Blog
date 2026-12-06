@@ -644,6 +644,30 @@ describe('Layout', () => {
     expect(screen.getByRole('button', { name: /留言/ })).toBeInTheDocument();
   });
 
+  it('桌面和移动端更多菜单提供上传图片入口', async () => {
+    stubReducedMotionForDrawer();
+    renderLayout();
+    fireEvent.mouseOver(screen.getByRole('button', { name: '展开更多菜单' }));
+    const item = within(screen.getByRole('menu')).getByRole('menuitem', { name: /上传图片/ });
+    const isCloud = import.meta.env.VITE_DEPLOY_TARGET === 'cloud';
+    expect(item).toHaveAttribute('href', isCloud ? '/image-upload' : 'https://43.138.216.53/Blog/image-upload');
+    expect(item).not.toHaveAttribute('target');
+    fireEvent.mouseLeave(screen.getByRole('button', { name: '展开更多菜单' }).parentElement!);
+    fireEvent.click(screen.getByRole('button', { name: '打开更多菜单' }));
+    await screen.findByRole('dialog', { name: '移动端导航菜单' });
+    await waitForNavOpen();
+    const dialog = within(screen.getByRole('dialog', { name: '移动端导航菜单' }));
+    if (isCloud) {
+      await userEvent.click(dialog.getByRole('button', { name: /上传图片/ }));
+      expect(probePathname).toBe('/image-upload');
+    } else {
+      expect(dialog.getByRole('link', { name: /上传图片/ })).toHaveAttribute(
+        'href',
+        'https://43.138.216.53/Blog/image-upload',
+      );
+    }
+  });
+
   it('桌面和移动端 Trend 入口指向同一路由并保持高亮', () => {
     renderLayout(['/trend']);
     const links = screen.getAllByRole('link', { name: 'Trend' });

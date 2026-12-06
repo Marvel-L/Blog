@@ -42,6 +42,7 @@ const ShuoShuoPage = lazy(pageLoaders['/shuoshuo']);
 const WeeklyJournalPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/weekly-journal']) : null;
 const MindPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/mind']) : null;
 const ResumePage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/resume']) : null;
+const ImageUploadPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/image-upload']) : null;
 const ShuoShuoDetailPage = lazy(() => import('./pages/ShuoShuoDetail').then((m) => ({ default: m.ShuoShuoDetail })));
 const GuestbookPage = lazy(pageLoaders['/guestbook']);
 const Tags = lazy(pageLoaders['/tags']);
@@ -240,6 +241,7 @@ const AppRoutes: React.FC = () => {
             {WeeklyJournalPage && <Route path="/weekly-journal" element={<WeeklyJournalPage />} />}
             {MindPage && <Route path="/mind" element={<MindPage />} />}
             {ResumePage && <Route path="/resume" element={<ResumePage />} />}
+            {ImageUploadPage && <Route path="/image-upload" element={<ImageUploadPage />} />}
             <Route path="/guestbook" element={<GuestbookPage />} />
             <Route path="/about" element={<About />} />
             <Route path="/about/ability/:dimension/:filename" element={<AbilityDocument />} />

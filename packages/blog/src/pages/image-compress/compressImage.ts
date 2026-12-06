@@ -84,7 +84,10 @@ export type BrowserCompressResult = {
 };
 
 /** 在浏览器本地压缩单张图片，不上传。 */
-export const compressImageInBrowser = async (file: File): Promise<BrowserCompressResult> => {
+export const compressImageInBrowser = async (
+  file: File,
+  outputFormat?: BrowserCompressFormat,
+): Promise<BrowserCompressResult> => {
   if (file.size > BROWSER_COMPRESS_PROFILE.maxFileBytes) {
     throw new Error('图片过大（上限 40MB），请先缩小后再试。');
   }
@@ -108,7 +111,7 @@ export const compressImageInBrowser = async (file: File): Promise<BrowserCompres
     throw new Error('当前浏览器无法处理画布，请更换浏览器后重试。');
   }
 
-  const format = detectOutputFormat(file);
+  const format = outputFormat ?? detectOutputFormat(file);
   if (format === 'jpeg') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);

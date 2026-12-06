@@ -37,7 +37,9 @@ export async function cloudRequest<T>(path: string, init: RequestInit = {}): Pro
       const data = (await response.json()) as { error?: unknown; code?: unknown };
       if (typeof data.code === 'string') code = data.code;
       if (
-        (path.startsWith('/auth/account/') || code === 'github_binding_required') &&
+        (path.startsWith('/auth/account/') ||
+          code === 'github_binding_required' ||
+          (path === '/images' && (code === 'invalid_image' || code === 'image_too_large'))) &&
         typeof data.error === 'string' &&
         data.error.length <= 240
       )

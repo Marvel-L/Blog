@@ -21,6 +21,7 @@ const RELATIVE_BASE_ROUTE_MARKERS = [
   '/cover',
   '/watermark',
   '/image-compress',
+  '/image-upload',
   '/tbd',
 ] as const;
 

@@ -351,6 +351,7 @@ export const getPrivateWorkspaceStaticPages = (target) =>
     ? [
         { path: 'mind', schemaFromSeo: true },
         { path: 'resume', schemaFromSeo: true },
+        { path: 'image-upload', schemaFromSeo: true },
       ]
     : [];
 

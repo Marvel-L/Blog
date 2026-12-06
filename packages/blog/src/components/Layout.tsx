@@ -37,6 +37,7 @@ import {
   CloudSun,
   GitBranch,
   FileText,
+  Upload,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { preloadPage } from '@/utils/preload';
@@ -152,6 +153,15 @@ const moreNavItems: NavItem[] = [
     hint: '本地压缩图片并下载',
     icon: Minimize2,
   },
+  {
+    key: 'image-upload',
+    label: '上传图片',
+    hint: '压缩上传并复制图片链接',
+    icon: Upload,
+    ...(import.meta.env.VITE_DEPLOY_TARGET === 'cloud'
+      ? { path: '/image-upload' }
+      : { href: 'https://43.138.216.53/Blog/image-upload', sameTab: true }),
+  },
   { key: 'email', label: '邮件', hint: '联系作者', icon: Mail, href: siteConfig.social.email },
   {
     key: 'github',
@@ -191,7 +201,9 @@ const mobileMorePanelGroups: Array<{ label: string; items: NavItem[] }> = [
   },
   {
     label: '工具',
-    items: moreNavItems.filter((item) => ['cover', 'watermark', 'image-compress'].includes(item.key ?? '')),
+    items: moreNavItems.filter((item) =>
+      ['cover', 'watermark', 'image-compress', 'image-upload'].includes(item.key ?? ''),
+    ),
   },
   {
     label: '订阅与联系',
