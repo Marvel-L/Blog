@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, LockKeyhole, Plus, Sun, Sunrise } from 'lucide-react';
 import { dailyTasksFor, shiftDate, validDate, type DailyTask } from './daily-model';
 import { TaskEditor, type TaskFields } from './TaskEditor';
 import type { useDailyPlanner } from './useDailyPlanner';
+
+const DAILY_FILTER_STORAGE_KEY = 'd-blog-planner-daily-filter-v1';
 
 export function DailyPanel({
   daily,
@@ -19,6 +21,22 @@ export function DailyPanel({
   const day = dayOverride || today;
   const [filter, setFilter] = useState<'open' | 'recorded' | 'done'>('open');
   const [editor, setEditor] = useState<DailyTask | 'new' | null>(null);
+  useEffect(() => {
+    try {
+      const savedFilter = localStorage.getItem(DAILY_FILTER_STORAGE_KEY);
+      if (savedFilter === 'open' || savedFilter === 'recorded' || savedFilter === 'done') setFilter(savedFilter);
+    } catch {
+      // Keep the default filter when browser storage is unavailable.
+    }
+  }, []);
+  const selectFilter = (value: 'open' | 'recorded' | 'done') => {
+    setFilter(value);
+    try {
+      localStorage.setItem(DAILY_FILTER_STORAGE_KEY, value);
+    } catch {
+      // Keep switching filters usable when browser storage is unavailable.
+    }
+  };
   const tasks = useMemo(
     () =>
       dailyTasksFor(daily.state, day, filter).sort(
@@ -119,7 +137,7 @@ export function DailyPanel({
             key={key}
             aria-pressed={filter === key}
             className={filter === key ? 'is-active' : ''}
-            onClick={() => setFilter(key)}
+            onClick={() => selectFilter(key)}
           >
             {label}
             <span>{ready ? dailyTasksFor(daily.state, day, key).length : '—'}</span>

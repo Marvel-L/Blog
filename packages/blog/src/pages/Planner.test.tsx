@@ -103,7 +103,6 @@ afterEach(() => {
 });
 const mount = async () => {
   const view = render(<Planner />);
-  await screen.findByText('保留原待办');
   // 等待 ready 后触发的 lazy import 和异步 mock，再由 act 提交 Suspense 更新。
   await act(async () => {
     await vi.dynamicImportSettled();
@@ -147,6 +146,54 @@ describe('Planner 工作台', () => {
       expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
       expect(view.container.querySelector('.planner-layout')).toHaveAttribute('data-primary', primary);
     }
+  });
+  it.each([
+    ['当日记录', '已完成'],
+    ['已完成', '未完成'],
+    ['待处理', '全部'],
+  ])('刷新后分别恢复日视图「%s」和月视图「%s」，账号切换保持筛选', async (dailyLabel, monthlyLabel) => {
+    let view = await mount();
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '每日遗留' })).getByRole('button', {
+        name: new RegExp(`^${dailyLabel}`),
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '月度目标' })).getByRole('button', {
+        name: new RegExp(`^${monthlyLabel}`),
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '月视图' }));
+    view.unmount();
+    view = await mount();
+    expect(
+      within(screen.getByRole('region', { name: '每日遗留' })).getByRole('button', {
+        name: new RegExp(`^${dailyLabel}`),
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(screen.getByRole('region', { name: '月度目标' })).getByRole('button', {
+        name: new RegExp(`^${monthlyLabel}`),
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '月视图' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '测试连接' }));
+    expect(
+      within(screen.getByRole('region', { name: '每日遗留' })).getByRole('button', {
+        name: new RegExp(`^${dailyLabel}`),
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+  it('无效的筛选缓存恢复默认值', async () => {
+    localStorage.setItem('d-blog-planner-daily-filter-v1', 'invalid');
+    localStorage.setItem('d-blog-planner-monthly-filter-v1', 'invalid');
+    await mount();
+    expect(
+      within(screen.getByRole('region', { name: '每日遗留' })).getByRole('button', { name: /^待处理/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(screen.getByRole('region', { name: '月度目标' })).getByRole('button', { name: /^全部/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
   it('本月汇总跨年和多个月的未完成目标，红色标出来源，原月份仍可查看', async () => {
     await mountHistorical();
@@ -397,6 +444,8 @@ describe('Planner 工作台', () => {
   });
   it('SSR 首帧确定且不发起账号、日期或文件读写', () => {
     localStorage.setItem('d-blog-planner-view-v1', 'monthly');
+    localStorage.setItem('d-blog-planner-daily-filter-v1', 'recorded');
+    localStorage.setItem('d-blog-planner-monthly-filter-v1', 'done');
     const readStorage = vi.spyOn(Storage.prototype, 'getItem');
     const writeStorage = vi.spyOn(Storage.prototype, 'setItem');
     const first = renderToString(<Planner />);

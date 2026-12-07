@@ -36,6 +36,7 @@ import './planner/planner.css';
 const PlannerSync = lazy(() => import('./planner/PlannerSync'));
 const PROJECT_FILE_URL = '/planner-data/monthly-planner.md';
 const PLANNER_VIEW_STORAGE_KEY = 'd-blog-planner-view-v1';
+const MONTHLY_FILTER_STORAGE_KEY = 'd-blog-planner-monthly-filter-v1';
 type MonthlyTaskEntry = { month: string; task: MonthlyTask };
 
 export const Planner = () => {
@@ -71,6 +72,22 @@ export const Planner = () => {
       // Keep switching views usable when browser storage is unavailable.
     }
   };
+  const selectFilter = (value: 'all' | 'open' | 'done') => {
+    setFilter(value);
+    try {
+      localStorage.setItem(MONTHLY_FILTER_STORAGE_KEY, value);
+    } catch {
+      // Keep switching filters usable when browser storage is unavailable.
+    }
+  };
+  useEffect(() => {
+    try {
+      const savedFilter = localStorage.getItem(MONTHLY_FILTER_STORAGE_KEY);
+      if (savedFilter === 'all' || savedFilter === 'open' || savedFilter === 'done') setFilter(savedFilter);
+    } catch {
+      // Keep the default filter when browser storage is unavailable.
+    }
+  }, []);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(
@@ -532,7 +549,7 @@ export const Planner = () => {
                       key={value}
                       className={filter === value ? 'is-active' : ''}
                       aria-pressed={filter === value}
-                      onClick={() => setFilter(value)}
+                      onClick={() => selectFilter(value)}
                     >
                       {label}
                       <span>{count}</span>
