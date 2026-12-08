@@ -65,3 +65,17 @@ describe('Love account integration', () => {
     expect(screen.getByRole('button', { name: '打开云端账号：账号登录' })).toBeInTheDocument();
   });
 });
+
+describe('removed routes', () => {
+  it('opens the missing-page state for an old Mind document link', async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={['/mind?id=11111111-1111-4111-8111-111111111111']}>
+          <AppShell />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: '页面走丢了' })).toBeInTheDocument();
+    expect(await screen.findByText('Path: /mind')).toBeInTheDocument();
+  });
+});

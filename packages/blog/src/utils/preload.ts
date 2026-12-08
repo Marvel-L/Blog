@@ -28,7 +28,6 @@ const pageLoaders: Record<string, ModuleLoader> = {
   ...(import.meta.env.VITE_DEPLOY_TARGET === 'cloud'
     ? {
         '/weekly-journal': () => import('../pages/weekly-journal/WeeklyJournal'),
-        '/mind': () => import('../pages/mind/Mind'),
         '/resume': () => import('../pages/resume/Resume'),
         '/image-upload': () => import('../pages/image-upload/ImageUpload'),
       }

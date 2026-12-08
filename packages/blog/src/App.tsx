@@ -40,7 +40,6 @@ const Planner = lazy(pageLoaders['/planner']);
 const Friends = lazy(pageLoaders['/friends']);
 const ShuoShuoPage = lazy(pageLoaders['/shuoshuo']);
 const WeeklyJournalPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/weekly-journal']) : null;
-const MindPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/mind']) : null;
 const ResumePage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/resume']) : null;
 const ImageUploadPage = import.meta.env.VITE_DEPLOY_TARGET === 'cloud' ? lazy(pageLoaders['/image-upload']) : null;
 const ShuoShuoDetailPage = lazy(() => import('./pages/ShuoShuoDetail').then((m) => ({ default: m.ShuoShuoDetail })));
@@ -239,7 +238,6 @@ const AppRoutes: React.FC = () => {
             <Route path="/shuoshuo" element={<ShuoShuoPage />} />
             <Route path="/shuoshuo/:id" element={<ShuoShuoDetailPage />} />
             {WeeklyJournalPage && <Route path="/weekly-journal" element={<WeeklyJournalPage />} />}
-            {MindPage && <Route path="/mind" element={<MindPage />} />}
             {ResumePage && <Route path="/resume" element={<ResumePage />} />}
             {ImageUploadPage && <Route path="/image-upload" element={<ImageUploadPage />} />}
             <Route path="/guestbook" element={<GuestbookPage />} />

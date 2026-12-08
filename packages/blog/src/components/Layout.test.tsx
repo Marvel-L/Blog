@@ -451,12 +451,17 @@ describe('Layout', () => {
     expect(screen.getByRole('link', { name: /搜索/ })).toBeInTheDocument();
   });
   it.each([
-    ['pages', 'https://43.138.216.53/Blog/mind'],
-    ['cloud', '/mind'],
-  ])('%s 导航中的 Mind 进入对应云端页面', (target, href) => {
+    ['pages', 'https://43.138.216.53/Blog/resume'],
+    ['cloud', '/resume'],
+  ])('%s 导航移除 Mind，保留定稿入口', async (target, href) => {
     vi.stubEnv('VITE_DEPLOY_TARGET', target);
+    stubReducedMotionForDrawer();
     renderLayout();
-    expect(screen.getByRole('link', { name: 'Mind' })).toHaveAttribute('href', href);
+    expect(screen.getByRole('link', { name: '定稿' })).toHaveAttribute('href', href);
+    expect(screen.queryByRole('link', { name: 'Mind', hidden: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '打开更多菜单' }));
+    expect(await screen.findByRole('button', { name: '关闭更多菜单' })).toBeInTheDocument();
+    expect(screen.queryByText('Mind')).not.toBeInTheDocument();
   });
 
   it('渲染移动端底部标签栏（文章/说说/搜索/Trend/更多），友链和留言移入更多', () => {

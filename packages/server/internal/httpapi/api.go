@@ -122,9 +122,6 @@ func New(c config.Config, db Persistence, exchange github.Exchange) http.Handler
 	mux.HandleFunc("GET /api/v1/images", a.images)
 	mux.HandleFunc("POST /api/v1/images", a.images)
 	mux.HandleFunc("GET /api/v1/images/{id}", a.imageContent)
-	mux.HandleFunc("GET /api/v1/mind/maps", a.mindMaps)
-	mux.HandleFunc("GET /api/v1/mind/maps/{id}", a.mindMaps)
-	mux.HandleFunc("PUT /api/v1/mind/maps/{id}", a.mindMaps)
 	mux.HandleFunc("GET /api/v1/planner/dashboard", a.getPlanner)
 	mux.HandleFunc("PUT /api/v1/planner/dashboard", a.putPlanner)
 	mux.HandleFunc("GET /api/v1/planner/daily", a.dailyPlanner)
@@ -237,7 +234,6 @@ func (a *API) me(w http.ResponseWriter, r *http.Request) {
 func (a *API) validOAuthReturn(path string) bool {
 	// Only exact application destinations, never arbitrary relative/external redirects.
 	return path == "/Blog/anki" || path == "/anki" ||
-		path == "/Blog/mind" || path == "/mind" ||
 		path == "/Blog/resume" || path == "/resume" ||
 		path == "/Blog/weekly-journal" || path == "/weekly-journal" || a.validTrendReturn(path)
 }

@@ -91,7 +91,7 @@ export default function ResumeEditor({
   onCommentDraft,
   documentLabel = '定稿正文',
   maxMarkdown = MAX_MARKDOWN,
-  placeholder = '# 定稿标题\n\n## 正文\n\n[Book 来源](/Blog/book)\n\n[Mind 问题](/Blog/mind)\n\n![方案图](https://你的图片链接)',
+  placeholder = '# 定稿标题\n\n## 正文\n\n[Book 来源](/Blog/book)\n\n![方案图](https://你的图片链接)',
   commentsLabel = '定稿评论',
   autoFocus = false,
 }: {
@@ -316,11 +316,11 @@ export default function ResumeEditor({
             <button
               type="button"
               aria-label="插入或修改链接"
-              title="链接（可引用 Book、Mind 和定稿）"
+              title="链接（可引用 Book 和定稿）"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 const href = window.prompt(
-                  '输入链接（支持网站地址、/Blog/book/...、/Blog/mind 和当前定稿链接）；留空移除链接',
+                  '输入链接（支持网站地址、/Blog/book/... 和当前定稿链接）；留空移除链接',
                   editor.getAttributes('link').href ?? '',
                 );
                 if (href === null) return;

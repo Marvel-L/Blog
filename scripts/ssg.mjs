@@ -349,7 +349,6 @@ export const getWeeklyJournalStaticPages = (target) =>
 export const getPrivateWorkspaceStaticPages = (target) =>
   target === 'cloud'
     ? [
-        { path: 'mind', schemaFromSeo: true },
         { path: 'resume', schemaFromSeo: true },
         { path: 'image-upload', schemaFromSeo: true },
       ]

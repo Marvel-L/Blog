@@ -430,6 +430,31 @@ func TestLimitsAndBasicHTTPWithoutDatabase(t *testing.T) {
 	}
 }
 
+func TestRemovedMindRoutes(t *testing.T) {
+	handler := New(cfg, nil, nil)
+	for _, request := range []struct{ method, path string }{
+		{"GET", "/api/v1/mind/maps"},
+		{"GET", "/api/v1/mind/maps/11111111-1111-4111-8111-111111111111"},
+		{"PUT", "/api/v1/mind/maps/11111111-1111-4111-8111-111111111111"},
+	} {
+		t.Run(request.method+" "+request.path, func(t *testing.T) {
+			r := httptest.NewRequest(request.method, request.path, nil)
+			r.Header.Set("Origin", cfg.Origin)
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			requireStatus(t, w, http.StatusNotFound)
+		})
+	}
+	for _, destination := range []string{"/mind", "/Blog/mind"} {
+		t.Run("OAuth "+destination, func(t *testing.T) {
+			r := httptest.NewRequest("GET", "/api/v1/auth/github/start?return_to="+url.QueryEscape(destination), nil)
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			requireStatus(t, w, http.StatusBadRequest)
+		})
+	}
+}
+
 func TestConcurrentOAuthAndEventDeduplication(t *testing.T) {
 	f := setup(t)
 	state, _, _ := f.authorize(t)

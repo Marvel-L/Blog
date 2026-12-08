@@ -9,20 +9,20 @@ import { validResumeState, validateResume } from './model';
 import { ResumeImage } from './image';
 
 describe('resume Markdown document conversion', () => {
-  it('preserves diagram images and Book/Mind links through visual editing and filters unsafe images', () => {
+  it('preserves diagram images and Book/document links through visual editing and filters unsafe images', () => {
     const editor = new Editor({
       extensions: [
         StarterKit.configure({ link: { isAllowedUri: (url) => /^(https?:\/\/|\/(?!\/))/.test(url) } }),
         ResumeImage,
       ],
       content: markdownToHtml(
-        '[Book](/Blog/book/project)\n\n[Mind](/Blog/mind)\n\n![主流程](https://example.com/flow.png)',
+        '[Book](/Blog/book/project)\n\n[定稿](/Blog/resume?document=11111111-1111-4111-8111-111111111111)\n\n![主流程](https://example.com/flow.png)',
       ),
     });
     try {
       const exported = htmlToMarkdown(editor.getHTML());
       expect(exported).toContain('[Book](/Blog/book/project)');
-      expect(exported).toContain('[Mind](/Blog/mind)');
+      expect(exported).toContain('[定稿](/Blog/resume?document=11111111-1111-4111-8111-111111111111)');
       expect(exported).toContain('![主流程](https://example.com/flow.png)');
       editor.commands.setContent(markdownToHtml(exported));
       expect(editor.getHTML()).toContain('src="https://example.com/flow.png"');

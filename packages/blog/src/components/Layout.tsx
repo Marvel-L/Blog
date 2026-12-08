@@ -35,7 +35,6 @@ import {
   Waves,
   Church,
   CloudSun,
-  GitBranch,
   FileText,
   Upload,
 } from 'lucide-react';
@@ -119,7 +118,6 @@ const navItems: NavPathItem[] = [
   { path: '/stats', label: TEXT.navStats, hint: '站点数据', icon: BarChart3 },
   { path: '/trend', label: 'Trend', hint: '数据趋势与比较', icon: TrendingUp },
   { path: '/planner', label: 'Planner', hint: '月度计划与待办', icon: CalendarDays },
-  { path: '/mind', label: 'Mind', hint: '思维导图与逻辑图', icon: GitBranch },
   { path: '/resume', label: '定稿', hint: '简历与面试主稿', icon: FileText },
   { path: '/ocean', label: '沉沦之海', hint: '坠入一片静谧深海', icon: Waves },
   { path: '/confession', label: '忏悔', hint: '让过错安眠，向微光倾诉', icon: Church },
@@ -1444,7 +1442,7 @@ const Navbar = ({
                         )}
                         <Link
                           to={
-                            ['/mind', '/resume'].includes(item.path) && import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
+                            item.path === '/resume' && import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
                               ? `https://43.138.216.53/Blog${item.path}`
                               : item.path
                           }
@@ -1677,10 +1675,7 @@ const Navbar = ({
                         </>
                       );
                       if ('path' in item) {
-                        if (
-                          ['/mind', '/resume'].includes(item.path) &&
-                          import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
-                        ) {
+                        if (item.path === '/resume' && import.meta.env.VITE_DEPLOY_TARGET !== 'cloud') {
                           return (
                             <a
                               key={item.path}
@@ -2045,9 +2040,7 @@ const LayoutShell: React.FC<LayoutProps> = ({ children, hasViewTransition }) => 
       <main
         // 周记书写区高于字符鱼等前景特效（30），低于导航与账号浮层；路由动画本身会形成堆叠上下文。
         className={`relative min-w-0 w-full flex-grow px-3 sm:px-6 ${
-          ['/weekly-journal', '/mind', '/resume'].includes(location.pathname.replace(/\/$/, '')) && !isLoveMode
-            ? 'z-[31]'
-            : ''
+          ['/weekly-journal', '/resume'].includes(location.pathname.replace(/\/$/, '')) && !isLoveMode ? 'z-[31]' : ''
         } ${
           isReadingMode
             ? 'pt-6 sm:pt-8 md:pt-10'
@@ -2096,19 +2089,16 @@ const LayoutShell: React.FC<LayoutProps> = ({ children, hasViewTransition }) => 
           </motion.div>
         </AnimatePresence>
       </main>
-      {!isReadingMode && !['/mind', '/resume'].includes(location.pathname.replace(/\/$/, '')) && (
+      {!isReadingMode && location.pathname.replace(/\/$/, '') !== '/resume' && (
         <Suspense fallback={null}>
           <BackToTop />
         </Suspense>
       )}
-      {hasRestoredAtmosphere &&
-        !isReadingMode &&
-        !isLoveMode &&
-        !['/mind', '/resume'].includes(location.pathname.replace(/\/$/, '')) && (
-          <Suspense fallback={null}>
-            <RinMascot />
-          </Suspense>
-        )}
+      {hasRestoredAtmosphere && !isReadingMode && !isLoveMode && location.pathname.replace(/\/$/, '') !== '/resume' && (
+        <Suspense fallback={null}>
+          <RinMascot />
+        </Suspense>
+      )}
       {!isReadingMode && !isLoveMode && (
         <Footer showPrivacyEntry={location.pathname === '/'} onOpenPrivacy={() => setIsPrivacyDialogOpen(true)} />
       )}
