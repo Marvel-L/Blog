@@ -5,9 +5,6 @@ import DraftExplorer from './DraftExplorer';
 import { MAX_DOCUMENTS, inPackage, type DraftDocument, type DraftLibrary } from './model';
 import { copyDocument, newDocument } from './library';
 
-/** undefined = Package shelf, empty string = unfiled, any other value = named Package. */
-type Directory = string | undefined;
-
 function ArticleSwitcher({
   library,
   doc,
@@ -30,7 +27,7 @@ function ArticleSwitcher({
       <label>
         <span>Package</span>
         <select aria-label="选择 Package" value={choice} onChange={(event) => setChoice(event.target.value)}>
-          <option value="">未归类</option>
+          <option value="">根目录</option>
           {library.packages?.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -79,11 +76,8 @@ export default function Drafts({
   const [params, setParams] = useSearchParams();
   const doc = library.documents.find((item) => item.id === params.get('document'));
   const requested = params.get('package');
-  const folder: Directory = doc
-    ? (doc.packageName ?? '')
-    : requested === '' || (requested && library.packages?.includes(requested))
-      ? requested
-      : undefined;
+  // Empty or stale package links fall back to the mixed root view.
+  const folder = doc ? doc.packageName : requested && library.packages?.includes(requested) ? requested : undefined;
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [template, setTemplate] = useState(false);
@@ -93,7 +87,7 @@ export default function Drafts({
   useEffect(() => {
     if (creating) titleRef.current?.focus();
   }, [creating]);
-  const navigate = (id: string | undefined, where: Directory, force = false) => {
+  const navigate = (id: string | undefined, where: string | undefined, force = false) => {
     if (!force && id !== doc?.id && pendingComment && !window.confirm('当前评论尚未提交。放弃评论输入并切换定稿？'))
       return false;
     const next = new URLSearchParams(params);
@@ -117,7 +111,7 @@ export default function Drafts({
     });
   const add = (next: DraftDocument) => {
     if (!navigate(next.id, undefined)) return;
-    onChange({ ...library, documents: [...library.documents, inPackage(next, folder || undefined)] });
+    onChange({ ...library, documents: [...library.documents, inPackage(next, folder)] });
   };
   const newFile = (
     <button
@@ -221,7 +215,7 @@ export default function Drafts({
             if (!window.confirm(`删除「${doc.title}」及其评论？请先备份需要保留的内容。`)) return;
             const next = library.documents.filter((item) => item.id !== doc.id);
             onChange({ ...library, documents: next });
-            navigate(next.find((item) => (item.packageName ?? '') === folder)?.id, folder, true);
+            navigate(next.find((item) => item.packageName === folder)?.id, folder, true);
           }}
         >
           <Trash2 size={14} aria-hidden="true" />

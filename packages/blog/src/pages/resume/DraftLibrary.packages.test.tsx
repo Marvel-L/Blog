@@ -44,8 +44,10 @@ it('creates empty folders, drops an article into one, browses it, and moves it b
     setData: (type: string, id: string) => bag.set(type, id),
     getData: (type: string) => bag.get(type),
   };
-  fireEvent.click(screen.getByRole('button', { name: '展开未归类文件列表' }));
-  const source = screen.getByRole('button', { name: '方案' }).closest('[draggable="true"]')!;
+  const rootGrid = screen.getByRole('list', { name: '根目录' });
+  expect(rootGrid).toContainElement(folder);
+  expect(within(rootGrid).queryByRole('button', { name: '打开 Package：未归类' })).not.toBeInTheDocument();
+  const source = within(rootGrid).getByRole('button', { name: '方案' }).closest('[draggable="true"]')!;
   fireEvent.dragStart(source, { dataTransfer });
   expect([...bag.values()]).toEqual([doc.id]);
   expect(fireEvent.dragOver(folder, { dataTransfer })).toBe(false);
@@ -64,8 +66,9 @@ it('creates empty folders, drops an article into one, browses it, and moves it b
   fireEvent.change(directory().getByLabelText('移动「方案」'), { target: { value: 'p' } });
   expect(directory().getByText(/这个文件夹还没有文章/)).toBeInTheDocument();
   fireEvent.click(directory().getByRole('button', { name: '全部 Package' }));
-  fireEvent.click(directory().getByRole('button', { name: '打开 Package：未归类' }));
-  expect(directory().getByRole('button', { name: '方案' })).toBeInTheDocument();
+  expect(
+    within(directory().getByRole('list', { name: '根目录' })).getByRole('button', { name: '方案' }),
+  ).toBeInTheDocument();
 });
 it('previews real article text without opening the editor or loading embedded images', () => {
   // jsdom has no native top layer. Shim only the dialog instance's open/close methods.

@@ -4,7 +4,7 @@ import { stripMarkdown } from '@/utils/markdownText';
 import { MAX_PACKAGES, MAX_PACKAGE_NAME, validPackageName, type DraftDocument, type DraftLibrary } from './model';
 
 const DRAG_TYPE = 'application/x-dblog-draft';
-const folderLabel = (name: string) => name || '未归类';
+const folderLabel = (name: string) => name || '根目录';
 // Plain text only: previews neither mount the editor nor fetch resources embedded in a private article.
 function excerpt(markdown: string, limit: number) {
   return stripMarkdown(
@@ -105,6 +105,7 @@ export default function DraftExplorer({
     return map;
   }, [library.documents, library.packages]);
   const shelf = folder === undefined;
+  const rootFiles = groups.get('') ?? [];
   const articles = shelf ? library.documents : (groups.get(folder) ?? []);
   const [filter, setFilter] = useState('');
   const [creating, setCreating] = useState(false);
@@ -164,75 +165,78 @@ export default function DraftExplorer({
       },
     };
   }
+  function fileTiles(files: DraftDocument[], search = false) {
+    return files.map((doc) => (
+      <li
+        key={doc.id}
+        className="finder-item"
+        draggable
+        onDragStart={(event) => {
+          dragId.current = doc.id;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData(DRAG_TYPE, doc.id);
+        }}
+        onDragEnd={() => {
+          dragId.current = null;
+          setOver(null);
+        }}
+      >
+        <button
+          type="button"
+          className="finder-tile"
+          aria-label={doc.title}
+          title={`${doc.title} · 空格快速预览`}
+          onClick={() => openDoc(doc)}
+          onKeyDown={(e) => {
+            if (e.key === ' ') {
+              e.preventDefault();
+              if (!e.repeat) setLookId(doc.id);
+            }
+          }}
+        >
+          <span className="finder-art">
+            <PaperIcon doc={doc} />
+          </span>
+          <span className="finder-name">{doc.title}</span>
+          {search && <small>{folderLabel(doc.packageName ?? '')}</small>}
+        </button>
+        <div className="finder-file-actions">
+          <button
+            type="button"
+            className="finder-aux"
+            title="快速预览"
+            aria-label={`快速预览「${doc.title}」`}
+            onClick={() => setLookId(doc.id)}
+          >
+            <Eye size={15} />
+          </button>
+          {!!library.packages?.length && (
+            <select
+              className="draft-move"
+              aria-label={`移动「${doc.title}」`}
+              value=""
+              onChange={(e) => file(doc, e.target.value.slice(1))}
+            >
+              <option value="" disabled>
+                移动到…
+              </option>
+              {[...groups.keys()]
+                .filter((pkg) => pkg !== (doc.packageName ?? ''))
+                .map((pkg) => (
+                  <option key={pkg} value={'p' + pkg}>
+                    {folderLabel(pkg)}
+                  </option>
+                ))}
+            </select>
+          )}
+        </div>
+      </li>
+    ));
+  }
   function fileList(files: DraftDocument[], search = false) {
     return (
       <ul className="finder-grid finder-files" aria-label="文章">
-        {files.map((doc) => (
-          <li
-            key={doc.id}
-            className="finder-item"
-            draggable
-            onDragStart={(event) => {
-              dragId.current = doc.id;
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData(DRAG_TYPE, doc.id);
-            }}
-            onDragEnd={() => {
-              dragId.current = null;
-              setOver(null);
-            }}
-          >
-            <button
-              type="button"
-              className="finder-tile"
-              aria-label={doc.title}
-              title={`${doc.title} · 空格快速预览`}
-              onClick={() => openDoc(doc)}
-              onKeyDown={(e) => {
-                if (e.key === ' ') {
-                  e.preventDefault();
-                  if (!e.repeat) setLookId(doc.id);
-                }
-              }}
-            >
-              <span className="finder-art">
-                <PaperIcon doc={doc} />
-              </span>
-              <span className="finder-name">{doc.title}</span>
-              {search && <small>{folderLabel(doc.packageName ?? '')}</small>}
-            </button>
-            <div className="finder-file-actions">
-              <button
-                type="button"
-                className="finder-aux"
-                title="快速预览"
-                aria-label={`快速预览「${doc.title}」`}
-                onClick={() => setLookId(doc.id)}
-              >
-                <Eye size={15} />
-              </button>
-              {!!library.packages?.length && (
-                <select
-                  className="draft-move"
-                  aria-label={`移动「${doc.title}」`}
-                  value=""
-                  onChange={(e) => file(doc, e.target.value.slice(1))}
-                >
-                  <option value="" disabled>
-                    移动到…
-                  </option>
-                  {[...groups.keys()]
-                    .filter((pkg) => pkg !== (doc.packageName ?? ''))
-                    .map((pkg) => (
-                      <option key={pkg} value={'p' + pkg}>
-                        {folderLabel(pkg)}
-                      </option>
-                    ))}
-                </select>
-              )}
-            </div>
-          </li>
-        ))}
+        {fileTiles(files, search)}
       </ul>
     );
   }
@@ -284,7 +288,7 @@ export default function DraftExplorer({
           onSubmit={(e) => {
             e.preventDefault();
             const value = name.trim();
-            if (!validPackageName(value) || groups.has(value) || value === '未归类') {
+            if (!validPackageName(value) || groups.has(value)) {
               setMessage(!validPackageName(value) ? '请输入有效的 Package 名称。' : '这个名称已被使用，请换一个。');
               input.current?.focus();
               return;
@@ -324,8 +328,8 @@ export default function DraftExplorer({
         )
       ) : shelf ? (
         <>
-          <ul className="finder-grid" aria-label="文件夹">
-            {[...(library.packages ?? []), ''].map((pkg) => {
+          <ul className="finder-grid" aria-label="根目录">
+            {library.packages?.map((pkg) => {
               const label = folderLabel(pkg);
               const unfolded = expanded === pkg;
               return (
@@ -357,7 +361,11 @@ export default function DraftExplorer({
                 </li>
               );
             })}
+            {fileTiles(rootFiles)}
           </ul>
+          {!library.packages?.length && !rootFiles.length && (
+            <p className="draft-empty">根目录还没有内容。可以新建定稿或 Package。</p>
+          )}
           {expanded !== null && groups.has(expanded) && (
             <section className="finder-tray" aria-label={`${folderLabel(expanded)}文件列表`}>
               <header>
