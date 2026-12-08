@@ -28,9 +28,7 @@ export default function Resume() {
   const resume = useResume();
   const [params] = useSearchParams();
   const library = resume.view?.state;
-  const directoryOnly =
-    !library?.documents.length ||
-    (!!library.packages?.length && !library.documents.some((doc) => doc.id === params.get('document')));
+  const directoryOnly = !library?.documents.some((doc) => doc.id === params.get('document'));
   const [backupError, setBackupError] = useState('');
   const returnTo = useHref('/resume');
   const backupLibrary = () => {
@@ -44,7 +42,11 @@ export default function Resume() {
     }
   };
   return (
-    <section className="resume-page" aria-label="我的定稿">
+    <section
+      className="resume-page"
+      aria-label="我的定稿"
+      data-directory={resume.phase === 'ready' && directoryOnly ? 'true' : undefined}
+    >
       {(resume.phase === 'loading' || resume.phase === 'error') && <h1 className="sr-only">定稿工作区</h1>}
       <Seo
         title="我的定稿"
@@ -91,7 +93,7 @@ export default function Resume() {
               </span>
             </div>
           </header>
-          <ImportHistory resume={resume} />
+          {!directoryOnly && <ImportHistory resume={resume} />}
           <Drafts library={resume.view.state} onChange={resume.update}>
             {(doc, update, onCommentDraft) => (
               <Workspace
@@ -103,6 +105,7 @@ export default function Resume() {
               />
             )}
           </Drafts>
+          {directoryOnly && <ImportHistory resume={resume} />}
           {backupError && <p role="alert">{backupError}</p>}
           {directoryOnly && (
             <div className="resume-empty-sync">

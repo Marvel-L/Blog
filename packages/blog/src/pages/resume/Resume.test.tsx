@@ -16,9 +16,9 @@ const json = (body: unknown, status = 200) =>
 let markdown: string;
 let revision: number;
 let stored: StoredResume | null;
-function mount() {
+function mount(entry = `/resume?document=${toLibrary(stored ?? { version: 1, markdown }).documents[0]?.id ?? ''}`) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <Resume />
     </MemoryRouter>,
   );
@@ -48,6 +48,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+it('starts at the package shelf even with a single legacy article, and opens the editor only on file selection', async () => {
+  mount('/resume');
+  expect(await screen.findByRole('heading', { name: 'Package 目录' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '文档编辑' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '打开 Package：未归类' }));
+  expect(screen.queryByRole('button', { name: '文档编辑' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '我的简历' }));
+  expect(await screen.findByRole('heading', { name: '私有简历' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: '定稿目录' })).not.toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(0);
 });
 
 it('renders an anonymous deterministic shell without making requests during SSR', async () => {
