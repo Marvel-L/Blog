@@ -65,6 +65,7 @@ npm run typecheck
 `npm run test:server` 执行 `go test -race -count=1 ./...`，`typecheck` 对 Go 执行 `go vet`。
 未设置 `TEST_DATABASE_URL` 时，本地明确跳过 SQL 集成用例，只运行不依赖数据库的测试；CI 缺少此变量直接失败。
 CI 和手动云端发布内置 PostgreSQL service，必须通过 SQL 集成用例才可发布。
+图片上传需要执行 `020_uploaded_images.sql` 迁移，并部署前端、API 和 Nginx 配置。图片二进制及元数据保存在 PostgreSQL 中，随数据库备份，不依赖容器本地目录。上传和图片列表仅登录后开放（系统账号无需绑定 GitHub）；每张图片先复用浏览器图片压缩，再经服务端校验、编码后入库，最长边 1920px、上传体积上限 16MiB。JPEG 和 PNG 保持格式；WebP 转 PNG 保留透明度。图片链接使用随机标识，持有链接的人可以查看和引用，图片库按账号隔离。
 测试覆盖 PKCE、授权重放/过期、Cookie、CSRF、会话替换/注销、旧会话、账号隔离、去重、非法事件、清理、故障脱敏、事务回滚及并发迁移。
 Trend 集成测试覆盖真实 JSONB 保存、并发版本比较、mutation 幂等、账号隔离、严格输入、跨源白名单、专用 PKCE code 的重放/过期和会话撤销。
 真实 GitHub 授权仍需浏览器生产验收，测试不提供假登录端点。
