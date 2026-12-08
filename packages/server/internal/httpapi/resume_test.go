@@ -243,3 +243,38 @@ func TestDraftLibraryUpgradeIsolationAndLegacyGuard(t *testing.T) {
 		t.Fatal("deleting one document changed another")
 	}
 }
+
+func TestDraftDocumentUpdatedAtValidation(t *testing.T) {
+	doc := map[string]any{
+		"id": "00000000-0000-4000-8000-000000000019", "title": "文章",
+		"content": map[string]any{"version": 1, "markdown": "正文"},
+	}
+	state := map[string]any{"version": 2, "documents": []any{doc}}
+	valid := func() bool {
+		raw, _ := json.Marshal(state)
+		return validResume(raw)
+	}
+	if !valid() {
+		t.Fatal("legacy backup without timestamp was rejected")
+	}
+	for _, kind := range []string{"", "interview"} {
+		if kind != "" {
+			doc["kind"] = kind
+		}
+		doc["updatedAt"] = "2026-12-08T10:00:00.000Z"
+		if !valid() {
+			t.Fatal("timestamp metadata was rejected")
+		}
+		for _, invalid := range []any{nil, "", 123, "2026-02-30T10:00:00.000Z", "2026-12-08"} {
+			doc["updatedAt"] = invalid
+			if valid() {
+				t.Fatalf("invalid timestamp accepted: %v", invalid)
+			}
+		}
+	}
+	doc["updatedAt"] = "2026-12-08T10:00:00.000Z"
+	doc["unexpected"] = true
+	if valid() {
+		t.Fatal("unknown document field accepted")
+	}
+}

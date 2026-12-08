@@ -28,6 +28,7 @@ export interface DraftDocument {
   /** Read old snapshots without changing their saved mutation receipts. New documents omit this field. */
   kind?: 'resume' | 'interview' | 'notes';
   content: ResumeState;
+  updatedAt?: string;
 }
 export interface DraftLibrary {
   version: 2;
@@ -101,7 +102,26 @@ export function validResumeState(value: unknown): value is ResumeState {
 }
 
 export function sameResume(a: ResumeState, b: ResumeState): boolean {
-  return a.markdown === b.markdown && JSON.stringify(a.comments ?? []) === JSON.stringify(b.comments ?? []);
+  const left = a.comments ?? [];
+  const right = b.comments ?? [];
+  return (
+    a.markdown === b.markdown &&
+    left.length === right.length &&
+    left.every((comment, i) =>
+      ['id', 'quote', 'body', 'createdAt'].every(
+        (key) => comment[key as keyof ResumeComment] === right[i][key as keyof ResumeComment],
+      ),
+    )
+  );
+}
+
+export function validTimestamp(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value
+  );
 }
 
 export function validLibrary(value: unknown): value is DraftLibrary {
@@ -117,12 +137,13 @@ export function validLibrary(value: unknown): value is DraftLibrary {
     library.documents.every((doc) => {
       if (
         !doc ||
-        !['content,id,title', 'content,id,kind,title'].includes(Object.keys(doc).sort().join(',')) ||
+        !Object.keys(doc).every((key) => ['content', 'id', 'kind', 'title', 'updatedAt'].includes(key)) ||
         typeof doc.id !== 'string' ||
         !commentIdPattern.test(doc.id) ||
         ids.has(doc.id) ||
         !validText(doc.title, 120) ||
         (Object.hasOwn(doc, 'kind') && !['resume', 'interview', 'notes'].includes(doc.kind!)) ||
+        (Object.hasOwn(doc, 'updatedAt') && !validTimestamp(doc.updatedAt)) ||
         !validResumeState(doc.content)
       )
         return false;
@@ -137,9 +158,45 @@ export function validStoredResume(value: unknown): value is StoredResume {
   return validResumeState(value) || validLibrary(value);
 }
 export function sameLibrary(a: DraftLibrary, b: DraftLibrary): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return (
+    a.documents.length === b.documents.length &&
+    a.documents.every((doc, i) => sameDocument(doc, b.documents[i]) && doc.updatedAt === b.documents[i].updatedAt)
+  );
 }
 
+/** Compare the article itself, independently of timestamps and JSON property order. */
+export function sameDocument(a: DraftDocument | undefined | null, b: DraftDocument | undefined | null): boolean {
+  if (!a || !b) return !a && !b;
+  return a.id === b.id && a.title === b.title && a.kind === b.kind && sameResume(a.content, b.content);
+}
+
+/** Only overlapping edits to the same article require a choice. */
+export function mergeLibraries(
+  base: DraftLibrary,
+  local: DraftLibrary,
+  remote: DraftLibrary,
+  preferLocal = false,
+): DraftLibrary | null {
+  const previous = new Map(base.documents.map((doc) => [doc.id, doc]));
+  const mine = new Map(local.documents.map((doc) => [doc.id, doc]));
+  const theirs = new Map(remote.documents.map((doc) => [doc.id, doc]));
+  const ids = new Set([...theirs.keys(), ...mine.keys(), ...previous.keys()]);
+  const documents: DraftDocument[] = [];
+  for (const id of ids) {
+    const before = previous.get(id),
+      left = mine.get(id),
+      right = theirs.get(id);
+    let chosen: DraftDocument | undefined;
+    if (sameDocument(left, before)) chosen = right;
+    else if (sameDocument(right, before)) chosen = left;
+    else if (sameDocument(left, right)) chosen = (left?.updatedAt ?? '') > (right?.updatedAt ?? '') ? left : right;
+    else if (preferLocal) chosen = left;
+    else return null;
+    if (chosen) documents.push(chosen);
+  }
+  const merged: DraftLibrary = { version: 2, documents };
+  return validLibrary(merged) ? merged : null;
+}
 export function validateResume<T = ResumeState>(data: ResumeResponse<T>): ResumeResponse<T> {
   const value = data?.resume;
   if (

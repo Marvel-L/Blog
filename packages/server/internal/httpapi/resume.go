@@ -38,10 +38,17 @@ func validResume(raw json.RawMessage) bool {
 	ids := map[string]bool{}
 	total := 0
 	for _, rawDocument := range documents {
-		doc, err := fields(rawDocument, "id", "title", "content")
-		if err != nil {
-			doc, err = fields(rawDocument, "id", "title", "kind", "content")
+		var keys map[string]json.RawMessage
+		if json.Unmarshal(rawDocument, &keys) != nil {
+			return false
 		}
+		required := []string{"id", "title", "content"}
+		for _, optional := range []string{"kind", "updatedAt"} {
+			if _, exists := keys[optional]; exists {
+				required = append(required, optional)
+			}
+		}
+		doc, err := fields(rawDocument, required...)
 		var id, kind string
 		if err != nil || json.Unmarshal(doc["id"], &id) != nil || !uuidPattern.MatchString(id) ||
 			id != strings.ToLower(id) || ids[id] || !journalText(doc["title"], 120, false) ||
@@ -52,6 +59,16 @@ func validResume(raw json.RawMessage) bool {
 		if doc["kind"] != nil &&
 			(json.Unmarshal(doc["kind"], &kind) != nil || (kind != "resume" && kind != "interview" && kind != "notes")) {
 			return false
+		}
+		if rawStamp, exists := doc["updatedAt"]; exists {
+			var updatedAt string
+			if json.Unmarshal(rawStamp, &updatedAt) != nil {
+				return false
+			}
+			stamp, err := time.Parse("2006-01-02T15:04:05.000Z", updatedAt)
+			if err != nil || stamp.Format("2006-01-02T15:04:05.000Z") != updatedAt {
+				return false
+			}
 		}
 		var content struct {
 			Markdown string `json:"markdown"`

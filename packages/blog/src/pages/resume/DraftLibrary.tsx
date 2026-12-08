@@ -45,7 +45,12 @@ export default function Drafts({
     return true;
   };
   const update = (next: DraftDocument) =>
-    onChange({ version: 2, documents: library.documents.map((item) => (item.id === next.id ? next : item)) });
+    onChange({
+      version: 2,
+      documents: library.documents.map((item) =>
+        item.id === next.id ? { ...next, updatedAt: new Date().toISOString() } : item,
+      ),
+    });
   const add = (next: DraftDocument) => {
     if (!select(next.id)) return;
     onChange({ version: 2, documents: [...library.documents, next] });

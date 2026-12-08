@@ -590,6 +590,71 @@
 .resume-notice button {
   flex-shrink: 0;
 }
+.resume-import-history {
+  margin-bottom: 16px;
+}
+.resume-import-preview,
+.resume-history-list {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid var(--cv-line);
+  border-radius: 6px;
+  background: var(--cv-paper);
+}
+.resume-import-preview > p,
+.resume-history-list > p {
+  color: var(--cv-muted);
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 10px 0;
+}
+.resume-import-table {
+  overflow-x: auto;
+}
+.resume-import-table table {
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+}
+.resume-import-table :is(th, td) {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--cv-line);
+  vertical-align: top;
+}
+.resume-import-table small {
+  display: block;
+  color: var(--cv-muted);
+  max-width: 180px;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.resume-import-table select {
+  padding: 6px;
+  background: var(--cv-tint);
+  color: var(--cv-ink);
+  border-radius: 4px;
+  min-width: 130px;
+}
+.resume-history-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--cv-line);
+}
+.resume-history-entry > div {
+  flex: 1;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+.resume-history-entry :is(time, span) {
+  display: block;
+  font-size: 12px;
+  color: var(--cv-muted);
+  line-height: 1.8;
+}
 .resume-error {
   display: flex;
   gap: 8px;

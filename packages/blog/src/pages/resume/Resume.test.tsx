@@ -4,6 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Resume from './Resume';
 import { toLibrary, type StoredResume } from './model';
+import { newDocument } from './library';
+import { downloadBlob } from '@/utils/download';
+import { importHistoryKey } from './imports';
+
+vi.mock('@/utils/download', () => ({ downloadBlob: vi.fn() }));
 
 const user = { id: '10000000-0000-4000-8000-000000000001', login: 'alice', name: 'Alice' };
 const json = (body: unknown, status = 200) =>
@@ -23,6 +28,7 @@ beforeEach(() => {
   markdown = '# 私有简历\n\n原始内容';
   revision = 1;
   stored = null;
+  vi.mocked(downloadBlob).mockClear();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (_, init) => {
@@ -161,4 +167,96 @@ it('does not rewrite imported Markdown when opening the document or switching pr
   fireEvent.click(screen.getByRole('button', { name: 'Markdown' }));
   expect(screen.getByLabelText(/Markdown 源码/)).toHaveValue(original);
   expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(0);
+});
+
+async function upload(value: unknown, filename = 'backup.json') {
+  const file = new File([typeof value === 'string' ? value : JSON.stringify(value)], filename);
+  Object.defineProperty(file, 'text', {
+    value: async () => (typeof value === 'string' ? value : JSON.stringify(value)),
+  });
+  fireEvent.change(screen.getByLabelText('导入定稿 Markdown 或备份文件'), { target: { files: [file] } });
+  return screen.findByRole('region', { name: '导入预览' });
+}
+async function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+}
+it('exports only the selected article with its ID and reimports it without duplicating articles', async () => {
+  const first = newDocument('甲'),
+    second = newDocument('乙');
+  stored = { version: 2, documents: [first, second] };
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: '备份当前文章' }));
+  const [blob, filename] = vi.mocked(downloadBlob).mock.calls[0];
+  expect(filename).toBe('甲-备份.json');
+  const exported = JSON.parse(await readBlob(blob));
+  expect(exported.documents).toEqual([first]);
+  await upload(exported);
+  expect(screen.getByText('内容相同，跳过')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
+  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(2);
+  expect(screen.getByText(/新增 0 篇，更新 0 篇，跳过 1 篇/)).toBeInTheDocument();
+  expect(localStorage.getItem(importHistoryKey(user.id))).toBeNull();
+});
+
+it('previews older backups, updates by ID and keeps import history usable after refresh', async () => {
+  const first = {
+    ...newDocument('原稿'),
+    updatedAt: '2026-12-08T10:00:00.000Z',
+    content: { version: 1 as const, markdown: '# 原始正文' },
+  };
+  const second = newDocument('其他文章');
+  const added = newDocument('导入新文章');
+  stored = { version: 2, documents: [first, second] };
+  const mounted = mount();
+  await screen.findByRole('button', { name: '导入' });
+  const incoming = {
+    ...first,
+    content: { version: 1, markdown: '# 旧备份正文' },
+    updatedAt: '2026-12-07T10:00:00.000Z',
+  };
+  await upload({ version: 2, documents: [incoming, added] });
+  expect(screen.getByRole('button', { name: '确认导入' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('处理「原稿」版本差异'), { target: { value: 'replace' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
+  expect(await screen.findByRole('heading', { name: '旧备份正文' })).toBeInTheDocument();
+  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(3);
+  fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+  await waitFor(() => expect(toLibrary(stored).documents[0].content.markdown).toContain('旧备份正文'));
+  fireEvent.change(screen.getByLabelText('选择定稿'), { target: { value: second.id } });
+  fireEvent.click(screen.getByRole('button', { name: 'Markdown' }));
+  fireEvent.change(await screen.findByLabelText(/Markdown 源码/), { target: { value: '# 其他文章后续编辑' } });
+  fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+  await waitFor(() => expect(toLibrary(stored).documents[1].content.markdown).toContain('后续编辑'));
+  mounted.unmount();
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: '导入历史 (1)' }));
+  expect(screen.getByRole('region', { name: '导入历史记录' })).toHaveTextContent('backup.json');
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: '回滚到此前' }));
+  expect(await screen.findByRole('heading', { name: '原始正文' })).toBeInTheDocument();
+  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(2);
+  fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+  await waitFor(() => expect(toLibrary(stored).documents).toHaveLength(2));
+  expect(toLibrary(stored).documents[0].id).toBe(first.id);
+  expect(toLibrary(stored).documents[1].content.markdown).toContain('其他文章后续编辑');
+});
+
+it('imports Markdown into the current article, preserving its ID and enabling rollback', async () => {
+  const doc = { ...newDocument('文章'), content: { version: 1 as const, markdown: '# 原内容' } };
+  stored = { version: 2, documents: [doc] };
+  mount();
+  await screen.findByRole('button', { name: '导入' });
+  await upload('# 新内容', 'article.md');
+  fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
+  expect(await screen.findByRole('heading', { name: '新内容' })).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+  await waitFor(() => expect(toLibrary(stored).documents[0].content.markdown).toContain('新内容'));
+  expect(toLibrary(stored).documents[0].id).toBe(doc.id);
+  expect(JSON.parse(localStorage.getItem(importHistoryKey(user.id))!)[0].changes[0].before.content.markdown).toBe(
+    '# 原内容',
+  );
 });
