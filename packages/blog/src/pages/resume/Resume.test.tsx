@@ -52,7 +52,8 @@ afterEach(() => {
 
 it('starts at the package shelf even with a single legacy article, and opens the editor only on file selection', async () => {
   mount('/resume');
-  expect(await screen.findByRole('heading', { name: 'Package 目录' })).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: '定稿目录' })).toBeInTheDocument();
+  expect(screen.queryByText('Package 目录')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '文档编辑' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '打开 Package：未归类' }));
   expect(screen.queryByRole('button', { name: '文档编辑' })).not.toBeInTheDocument();

@@ -1,9 +1,81 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, ChevronRight, FileText, FolderPlus, GripVertical, Search } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, Eye, FolderPlus, Search, X } from 'lucide-react';
+import { stripMarkdown } from '@/utils/markdownText';
 import { MAX_PACKAGES, MAX_PACKAGE_NAME, validPackageName, type DraftDocument, type DraftLibrary } from './model';
 
 const DRAG_TYPE = 'application/x-dblog-draft';
 const folderLabel = (name: string) => name || '未归类';
+// Plain text only: previews neither mount the editor nor fetch resources embedded in a private article.
+function excerpt(markdown: string, limit: number) {
+  return stripMarkdown(
+    markdown
+      .slice(0, limit * 4)
+      .replace(/^\s*```[^\n]*$/gm, '')
+      .replace(/<\/(?:p|div|h[1-6]|li|tr)>|<br\s*\/?>/gi, '\n'),
+  ).slice(0, limit);
+}
+const PaperIcon = memo(function PaperIcon({ doc }: { doc: DraftDocument }) {
+  const summary = excerpt(doc.content.markdown, 240);
+  const lines = summary.split(/\n+/).filter(Boolean);
+  const hasHeading = lines.length > 1 && lines[0].length <= 36;
+  return (
+    <span className="finder-paper" aria-hidden="true">
+      <span className="finder-paper-head">{hasHeading ? lines[0] : doc.title}</span>
+      <span className="finder-paper-text">{(hasHeading ? lines.slice(1).join('\n') : summary) || '空白定稿'}</span>
+    </span>
+  );
+});
+function QuickLook({ doc, close, open }: { doc: DraftDocument; close: () => void; open: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    const previous = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, []);
+  const text = useMemo(() => excerpt(doc.content.markdown, 3000), [doc.content.markdown]);
+  return (
+    <dialog
+      className="finder-look"
+      aria-label={`快速预览：${doc.title}`}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === ' ' && e.target === ref.current) {
+          e.preventDefault();
+          close();
+        }
+      }}
+    >
+      <div>
+        <header>
+          <span>快速预览</span>
+          <button type="button" aria-label="关闭预览" onClick={close}>
+            <X size={18} />
+          </button>
+        </header>
+        <article>
+          <h2>{doc.title}</h2>
+          <p>{text || '这篇定稿还没有正文。'}</p>
+        </article>
+        <footer>
+          <button className="resume-button" type="button" onClick={open}>
+            打开文章
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
 
 export default function DraftExplorer({
   library,
@@ -40,10 +112,12 @@ export default function DraftExplorer({
   const [message, setMessage] = useState('');
   const [over, setOver] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [lookId, setLookId] = useState<string | null>(null);
+  const look = lookId ? library.documents.find((item) => item.id === lookId) : undefined;
   const dragId = useRef<string | null>(null);
   const createRef = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const toolbar = useRef<HTMLElement>(null);
   const previous = useRef(folder);
   useEffect(() => {
     if (creating) input.current?.focus();
@@ -55,7 +129,8 @@ export default function DraftExplorer({
       setFilter('');
       setMessage('');
       setExpanded(null);
-      heading.current?.focus();
+      setLookId(null);
+      toolbar.current?.focus();
     }
   }, [folder]);
   function closeForm() {
@@ -91,10 +166,11 @@ export default function DraftExplorer({
   }
   function fileList(files: DraftDocument[], search = false) {
     return (
-      <ul className="draft-files">
+      <ul className="finder-grid finder-files" aria-label="文章">
         {files.map((doc) => (
           <li
             key={doc.id}
+            className="finder-item"
             draggable
             onDragStart={(event) => {
               dragId.current = doc.id;
@@ -106,33 +182,55 @@ export default function DraftExplorer({
               setOver(null);
             }}
           >
-            <GripVertical size={14} aria-hidden="true" className="draft-grip" />
-            <button type="button" className="draft-file" aria-label={doc.title} onClick={() => openDoc(doc)}>
-              <FileText size={16} aria-hidden="true" />
-              <span>
-                {doc.title}
-                {search && <small>{folderLabel(doc.packageName ?? '')}</small>}
+            <button
+              type="button"
+              className="finder-tile"
+              aria-label={doc.title}
+              title={`${doc.title} · 空格快速预览`}
+              onClick={() => openDoc(doc)}
+              onKeyDown={(e) => {
+                if (e.key === ' ') {
+                  e.preventDefault();
+                  if (!e.repeat) setLookId(doc.id);
+                }
+              }}
+            >
+              <span className="finder-art">
+                <PaperIcon doc={doc} />
               </span>
+              <span className="finder-name">{doc.title}</span>
+              {search && <small>{folderLabel(doc.packageName ?? '')}</small>}
             </button>
-            {!!library.packages?.length && (
-              <select
-                className="draft-move"
-                aria-label={`移动「${doc.title}」`}
-                value=""
-                onChange={(event) => file(doc, event.target.value.slice(1))}
+            <div className="finder-file-actions">
+              <button
+                type="button"
+                className="finder-aux"
+                title="快速预览"
+                aria-label={`快速预览「${doc.title}」`}
+                onClick={() => setLookId(doc.id)}
               >
-                <option value="" disabled>
-                  移动到…
-                </option>
-                {[...groups.keys()]
-                  .filter((pkg) => pkg !== (doc.packageName ?? ''))
-                  .map((pkg) => (
-                    <option key={pkg} value={'p' + pkg}>
-                      {folderLabel(pkg)}
-                    </option>
-                  ))}
-              </select>
-            )}
+                <Eye size={15} />
+              </button>
+              {!!library.packages?.length && (
+                <select
+                  className="draft-move"
+                  aria-label={`移动「${doc.title}」`}
+                  value=""
+                  onChange={(e) => file(doc, e.target.value.slice(1))}
+                >
+                  <option value="" disabled>
+                    移动到…
+                  </option>
+                  {[...groups.keys()]
+                    .filter((pkg) => pkg !== (doc.packageName ?? ''))
+                    .map((pkg) => (
+                      <option key={pkg} value={'p' + pkg}>
+                        {folderLabel(pkg)}
+                      </option>
+                    ))}
+                </select>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -142,50 +240,49 @@ export default function DraftExplorer({
   const hits = query ? articles.filter((doc) => doc.title.toLowerCase().includes(query)) : [];
   return (
     <section className="draft-explorer" aria-label="定稿目录">
-      <header className="draft-explorer-heading">
-        <div>
-          {!shelf && (
-            <button type="button" className="draft-back" onClick={() => openFolder()}>
-              <ArrowLeft size={14} aria-hidden="true" />
-              全部 Package
+      <header ref={toolbar} tabIndex={-1} className="finder-toolbar">
+        {!shelf && (
+          <div className="finder-path">
+            <button type="button" aria-label="全部 Package" title="返回全部 Package" onClick={() => openFolder()}>
+              <ArrowLeft size={17} />
             </button>
-          )}
-          <div className="draft-kicker" aria-hidden="true">
-            {shelf ? 'WORKSPACE  /  COLLECTIONS' : 'PACKAGE  /  FILES'}
+            <h2>{folderLabel(folder)}</h2>
           </div>
-          <h2 ref={heading} tabIndex={-1}>
-            {shelf ? 'Package 目录' : folderLabel(folder)}
-          </h2>
-          <p>
-            {shelf
-              ? `${library.packages?.length ?? 0} 个自建文件夹 · ${articles.length} 篇定稿`
-              : `${articles.length} 篇定稿`}
-          </p>
-        </div>
+        )}
         <div className="draft-actions">
           {shelf && (
             <button
               ref={createRef}
               type="button"
-              className="resume-button draft-primary"
+              className="resume-button"
               disabled={(library.packages?.length ?? 0) >= MAX_PACKAGES}
               onClick={() => {
                 setCreating(true);
                 setMessage('');
               }}
             >
-              <FolderPlus size={16} aria-hidden="true" />
+              <FolderPlus size={15} aria-hidden="true" />
               新建 Package
             </button>
           )}
           {newFile}
         </div>
+        <label className="draft-search">
+          <Search size={14} aria-hidden="true" />
+          <input
+            aria-label="搜索定稿"
+            type="search"
+            placeholder={shelf ? '搜索所有定稿' : '搜索此文件夹'}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </label>
       </header>
       {creating && shelf && (
         <form
           className="draft-create"
-          onSubmit={(event) => {
-            event.preventDefault();
+          onSubmit={(e) => {
+            e.preventDefault();
             const value = name.trim();
             if (!validPackageName(value) || groups.has(value) || value === '未归类') {
               setMessage(!validPackageName(value) ? '请输入有效的 Package 名称。' : '这个名称已被使用，请换一个。');
@@ -196,8 +293,8 @@ export default function DraftExplorer({
             closeForm();
             setMessage(`已创建「${value}」。`);
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') closeForm();
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') closeForm();
           }}
         >
           <input
@@ -206,7 +303,7 @@ export default function DraftExplorer({
             maxLength={MAX_PACKAGE_NAME}
             placeholder="例如：面试准备"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(e) => setName(e.target.value)}
           />
           <button type="submit" className="resume-button">
             创建 Package
@@ -217,74 +314,66 @@ export default function DraftExplorer({
         </form>
       )}
       {createForm}
-      <div className="draft-explorer-tools">
-        <p>{shelf ? '打开文件夹浏览文章，或展开文件列表，拖动文章归类。' : '点击文章名称，进入阅读与编辑。'}</p>
-        <label className="draft-search">
-          <Search size={14} aria-hidden="true" />
-          <input
-            aria-label="搜索定稿"
-            type="search"
-            placeholder={shelf ? '搜索所有定稿' : '搜索此文件夹'}
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          />
-        </label>
-      </div>
       {query ? (
-        <>
-          {hits.length ? (
-            fileList(hits, true)
-          ) : (
-            <p className="draft-empty" role="status">
-              没有匹配的定稿。
-            </p>
-          )}
-        </>
+        hits.length ? (
+          fileList(hits, true)
+        ) : (
+          <p className="draft-empty" role="status">
+            没有匹配的定稿。
+          </p>
+        )
       ) : shelf ? (
-        <ul className="draft-folders">
-          {[...(library.packages ?? []), ''].map((pkg, i) => {
-            const files = groups.get(pkg) ?? [];
-            const label = folderLabel(pkg);
-            const unfolded = expanded === pkg;
-            return (
-              <li key={pkg} className={over === pkg ? 'is-drop' : ''} {...dropTarget(pkg)}>
-                <div className="draft-folder-row">
+        <>
+          <ul className="finder-grid" aria-label="文件夹">
+            {[...(library.packages ?? []), ''].map((pkg) => {
+              const label = folderLabel(pkg);
+              const unfolded = expanded === pkg;
+              return (
+                <li key={pkg} className={`finder-item ${over === pkg ? 'is-drop' : ''}`} {...dropTarget(pkg)}>
                   <button
                     type="button"
-                    className="draft-folder"
+                    className="finder-tile"
                     aria-label={`打开 Package：${label}`}
+                    title={`${label} · ${groups.get(pkg)?.length ?? 0} 篇`}
                     onClick={() => openFolder(pkg)}
                   >
-                    <span className={`draft-folder-icon tone-${pkg ? i % 4 : 'neutral'}`} aria-hidden="true">
-                      <i />
+                    <span className="finder-art" aria-hidden="true">
+                      <span className="finder-folder">
+                        <i />
+                      </span>
                     </span>
-                    <span className="draft-folder-copy">
-                      <strong>{label}</strong>
-                      <small>{pkg ? `PACKAGE ${String(i + 1).padStart(2, '0')}` : 'INBOX'}</small>
-                    </span>
-                    <span className="draft-file-count">{files.length} 篇</span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
+                    <span className="finder-name">{label}</span>
                   </button>
                   <button
-                    className="draft-expand"
-                    type="button"
-                    aria-label={`${unfolded ? '收起' : '展开'}${label}文件列表`}
+                    className="finder-peek finder-aux"
                     aria-expanded={unfolded}
-                    title="展开文件列表以拖动文章"
+                    aria-label={`${unfolded ? '收起' : '展开'}${label}文件列表`}
+                    title="展开文章，可拖到其他文件夹"
+                    type="button"
                     onClick={() => setExpanded(unfolded ? null : pkg)}
                   >
-                    <ChevronRight size={17} aria-hidden="true" />
+                    <ChevronDown size={15} />
                   </button>
-                </div>
-                {unfolded && (
-                  <div className="draft-inline-files">
-                    {files.length ? fileList(files) : <p className="draft-empty">暂无文章，可将文章拖到这里。</p>}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+          {expanded !== null && groups.has(expanded) && (
+            <section className="finder-tray" aria-label={`${folderLabel(expanded)}文件列表`}>
+              <header>
+                <span>{folderLabel(expanded)}</span>
+                <button type="button" aria-label="收起文件列表" onClick={() => setExpanded(null)}>
+                  <X size={14} />
+                </button>
+              </header>
+              {groups.get(expanded)!.length ? (
+                fileList(groups.get(expanded)!)
+              ) : (
+                <p className="draft-empty">暂无文章，可将文章拖到文件夹图标上。</p>
+              )}
+            </section>
+          )}
+        </>
       ) : articles.length ? (
         fileList(articles)
       ) : (
@@ -293,6 +382,7 @@ export default function DraftExplorer({
       <p className="draft-explorer-status" role="status">
         {message}
       </p>
+      {look && <QuickLook doc={look} close={() => setLookId(null)} open={() => openDoc(look)} />}
     </section>
   );
 }

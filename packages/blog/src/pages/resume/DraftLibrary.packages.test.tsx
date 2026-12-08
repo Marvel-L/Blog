@@ -34,7 +34,8 @@ it('creates empty folders, drops an article into one, browses it, and moves it b
   fireEvent.change(screen.getByRole('textbox', { name: 'Package 名称' }), { target: { value: ' 面试 ' } });
   fireEvent.click(screen.getByRole('button', { name: '创建 Package' }));
   const folder = screen.getByRole('button', { name: '打开 Package：面试' });
-  expect(folder).toHaveTextContent('0 篇');
+  expect(folder).toHaveTextContent(/^面试$/);
+  expect(folder).toHaveAttribute('title', '面试 · 0 篇');
   const bag = new Map<string, string>();
   const dataTransfer = {
     get types() {
@@ -51,7 +52,7 @@ it('creates empty folders, drops an article into one, browses it, and moves it b
   expect(folder.closest('li')).toHaveClass('is-drop');
   fireEvent.drop(folder, { dataTransfer });
   const updatedFolder = screen.getByRole('button', { name: '打开 Package：面试' });
-  expect(updatedFolder).toHaveTextContent('1 篇');
+  expect(updatedFolder).toHaveAttribute('title', '面试 · 1 篇');
   expect(screen.queryByRole('button', { name: '方案' })).not.toBeInTheDocument();
   fireEvent.click(updatedFolder);
   const directory = () => within(screen.getByRole('region', { name: '定稿目录' }));
@@ -66,6 +67,41 @@ it('creates empty folders, drops an article into one, browses it, and moves it b
   fireEvent.click(directory().getByRole('button', { name: '打开 Package：未归类' }));
   expect(directory().getByRole('button', { name: '方案' })).toBeInTheDocument();
 });
+it('previews real article text without opening the editor or loading embedded images', () => {
+  // jsdom has no native top layer. Shim only the dialog instance's open/close methods.
+  const create = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation((name, options) => {
+    const el = create(name, options);
+    if (el instanceof HTMLDialogElement && !el.showModal) {
+      el.showModal = () => {
+        el.open = true;
+      };
+      el.close = () => {
+        el.open = false;
+      };
+    }
+    return el;
+  });
+  const doc = newDocument('项目草稿');
+  doc.content.markdown = '# 复盘\n\n**交付计划**与复验。\n\n![架构](https://example.com/diagram.png)';
+  mount({ version: 2, documents: [doc] }, '/resume?package=');
+  const tile = screen.getByRole('button', { name: '项目草稿' });
+  expect(tile).toHaveTextContent('交付计划与复验。');
+  expect(tile.querySelector('img')).toBeNull();
+  tile.focus();
+  fireEvent.keyDown(tile, { key: ' ' });
+  const preview = screen.getByRole('dialog', { name: '快速预览：项目草稿' });
+  expect(preview).toHaveTextContent('复盘');
+  expect(preview.querySelector('img')).toBeNull();
+  expect(screen.queryByText('正文：项目草稿')).toBeNull();
+  fireEvent.click(within(preview).getByRole('button', { name: '关闭预览' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(tile).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: '快速预览「项目草稿」' }));
+  fireEvent.click(screen.getByRole('button', { name: '打开文章' }));
+  expect(screen.getByText('正文：项目草稿')).toBeInTheDocument();
+});
+
 it('resolves a document link to its directory and preserves a pending comment when navigation is declined', () => {
   const doc = { ...newDocument('甲'), packageName: 'A' };
   const other = { ...newDocument('乙'), packageName: 'B' };
