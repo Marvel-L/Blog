@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Copy, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Copy, FileText, Folder, Plus, Trash2, X } from 'lucide-react';
 import DraftExplorer from './DraftExplorer';
 import { MAX_DOCUMENTS, inPackage, type DraftDocument, type DraftLibrary } from './model';
 import { copyDocument, newDocument } from './library';
@@ -13,49 +13,129 @@ function ArticleSwitcher({
 }: {
   library: DraftLibrary;
   doc: DraftDocument;
-  select: (id: string) => void;
+  select: (id: string) => boolean;
   back: () => void;
 }) {
-  const [choice, setChoice] = useState(doc.packageName ?? '');
-  const files = library.documents.filter((item) => (item.packageName ?? '') === choice);
+  const [open, setOpen] = useState(false);
+  const [folder, setFolder] = useState<string>();
+  const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const activeFolder = folder && library.packages?.includes(folder) ? folder : undefined;
+  const files = library.documents.filter((item) => item.packageName === activeFolder);
+
+  useEffect(() => {
+    if (open) panel.current?.focus();
+  }, [open, activeFolder]);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !picker.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
   return (
-    <nav className="draft-switcher" aria-label="按 Package 和文章切换">
+    <nav className="draft-switcher" aria-label="文章导航">
       <button type="button" onClick={back}>
         <ArrowLeft size={14} aria-hidden="true" />
         返回目录
       </button>
-      <label>
-        <span>Package</span>
-        <select aria-label="选择 Package" value={choice} onChange={(event) => setChoice(event.target.value)}>
-          <option value="">根目录</option>
-          {library.packages?.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ChevronRight size={15} aria-hidden="true" />
-      <label>
-        <span>File</span>
-        <select
-          aria-label="选择定稿"
-          disabled={!files.length}
-          value={choice === (doc.packageName ?? '') ? doc.id : ''}
-          onChange={(event) => select(event.target.value)}
+      <div
+        className="draft-picker"
+        ref={picker}
+        onKeyDown={(event) => {
+          if (open && event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+      >
+        <button
+          ref={trigger}
+          className="resume-button draft-picker-trigger"
+          type="button"
+          aria-label="切换文章"
+          aria-expanded={open}
+          aria-controls={open ? 'draft-file-picker' : undefined}
+          onClick={() => {
+            if (open) close();
+            else {
+              setFolder(undefined);
+              setOpen(true);
+            }
+          }}
         >
-          {choice !== (doc.packageName ?? '') && (
-            <option value="" disabled>
-              {files.length ? '选择文章' : '暂无文章'}
-            </option>
-          )}
-          {files.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-      </label>
+          <FileText size={15} aria-hidden="true" />
+          <span>{doc.title}</span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+        {open && (
+          <div
+            className="draft-picker-panel"
+            id="draft-file-picker"
+            role="region"
+            aria-label="选择文章"
+            tabIndex={-1}
+            ref={panel}
+          >
+            <div className="draft-picker-path">
+              {activeFolder ? (
+                <>
+                  <button type="button" aria-label="返回根目录" onClick={() => setFolder(undefined)}>
+                    <ArrowLeft size={14} aria-hidden="true" />
+                  </button>
+                  <span>{activeFolder}</span>
+                </>
+              ) : (
+                <span>根目录</span>
+              )}
+            </div>
+            <ul
+              className="draft-picker-list"
+              aria-label={activeFolder ? `${activeFolder}中的文件` : '根目录文件与 Package'}
+            >
+              {!activeFolder &&
+                library.packages?.map((name) => (
+                  <li key={`package:${name}`}>
+                    <button type="button" aria-label={`打开 Package：${name}`} onClick={() => setFolder(name)}>
+                      <Folder size={16} aria-hidden="true" />
+                      <span>{name}</span>
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              {files.map((item) => (
+                <li key={`file:${item.id}`}>
+                  <button
+                    type="button"
+                    aria-current={item.id === doc.id ? 'true' : undefined}
+                    onClick={() => {
+                      if (item.id === doc.id || select(item.id)) close();
+                    }}
+                  >
+                    <FileText size={16} aria-hidden="true" />
+                    <span>{item.title}</span>
+                    {item.id === doc.id && <Check size={15} aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!files.length && (activeFolder || !library.packages?.length) && (
+              <p className="draft-picker-empty">这里还没有文章。</p>
+            )}
+          </div>
+        )}
+      </div>
     </nav>
   );
 }
@@ -183,7 +263,6 @@ export default function Drafts({
   return (
     <>
       <ArticleSwitcher
-        key={`${doc.id}:${doc.packageName ?? ''}`}
         library={library}
         doc={doc}
         select={(id) => navigate(id, undefined)}

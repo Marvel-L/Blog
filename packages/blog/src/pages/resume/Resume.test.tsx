@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -22,6 +22,19 @@ function mount(entry = `/resume?document=${toLibrary(stored ?? { version: 1, mar
       <Resume />
     </MemoryRouter>,
   );
+}
+function openPicker() {
+  const trigger = screen.getByRole('button', { name: '切换文章' });
+  fireEvent.click(trigger);
+  return within(screen.getByRole('region', { name: '选择文章' }));
+}
+function chooseFile(title: string) {
+  fireEvent.click(openPicker().getByRole('button', { name: title }));
+}
+function expectRootFiles(count: number) {
+  const picker = openPicker();
+  expect(picker.getAllByRole('listitem')).toHaveLength(count);
+  fireEvent.keyDown(picker.getByRole('list'), { key: 'Escape' });
 }
 beforeEach(() => {
   localStorage.clear();
@@ -98,10 +111,10 @@ it('keeps the legacy resume while creating, editing, duplicating and deleting an
   const documents = toLibrary(stored).documents;
   expect(documents[0].content.markdown).toContain('原始内容');
   expect(documents[1].content.markdown).toContain('完整面试方案');
-  fireEvent.change(screen.getByLabelText('选择定稿'), { target: { value: documents[0].id } });
+  chooseFile(documents[0].title);
   fireEvent.click(screen.getByRole('button', { name: 'Markdown' }));
   expect(await screen.findByLabelText(/Markdown 源码/)).toHaveValue(documents[0].content.markdown);
-  fireEvent.change(screen.getByLabelText('选择定稿'), { target: { value: documents[1].id } });
+  chooseFile(documents[1].title);
   fireEvent.click(screen.getByRole('button', { name: '预览' }));
   expect(await screen.findByRole('heading', { name: '完整面试方案' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '原始依据' })).toHaveAttribute('href', '/Blog/book/source');
@@ -113,7 +126,7 @@ it('keeps the legacy resume while creating, editing, duplicating and deleting an
   first.unmount();
   mount();
   await screen.findByRole('button', { name: '新建定稿' });
-  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(2);
+  expectRootFiles(2);
 });
 
 it('retains the historical resume, comments and formatting when adding a free-form draft without categories', async () => {
@@ -133,7 +146,7 @@ it('retains the historical resume, comments and formatting when adding a free-fo
   stored = legacy;
   const first = mount();
   await screen.findByRole('heading', { name: '历史简历' });
-  expect(screen.getByRole('combobox', { name: '选择定稿' }).textContent).toBe('我的简历');
+  expect(screen.getByRole('button', { name: '切换文章' })).toHaveTextContent('我的简历');
   expect(screen.queryByRole('combobox', { name: '定稿类型' })).not.toBeInTheDocument();
   expect(document.querySelector('.resume-document mark')).toHaveTextContent('重点成果');
   expect(screen.getByText('已有批注')).toBeInTheDocument();
@@ -209,7 +222,7 @@ it('exports only the selected article with its ID and reimports it without dupli
   await upload(exported);
   expect(screen.getByText('内容相同，跳过')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
-  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(2);
+  expectRootFiles(2);
   expect(screen.getByText(/新增 0 篇，更新 0 篇，跳过 1 篇/)).toBeInTheDocument();
   expect(localStorage.getItem(importHistoryKey(user.id))).toBeNull();
 });
@@ -235,10 +248,10 @@ it('previews older backups, updates by ID and keeps import history usable after 
   fireEvent.change(screen.getByLabelText('处理「原稿」版本差异'), { target: { value: 'replace' } });
   fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
   expect(await screen.findByRole('heading', { name: '旧备份正文' })).toBeInTheDocument();
-  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(3);
+  expectRootFiles(3);
   fireEvent.keyDown(window, { key: 's', ctrlKey: true });
   await waitFor(() => expect(toLibrary(stored).documents[0].content.markdown).toContain('旧备份正文'));
-  fireEvent.change(screen.getByLabelText('选择定稿'), { target: { value: second.id } });
+  chooseFile(second.title);
   fireEvent.click(screen.getByRole('button', { name: 'Markdown' }));
   fireEvent.change(await screen.findByLabelText(/Markdown 源码/), { target: { value: '# 其他文章后续编辑' } });
   fireEvent.keyDown(window, { key: 's', ctrlKey: true });
@@ -250,7 +263,7 @@ it('previews older backups, updates by ID and keeps import history usable after 
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   fireEvent.click(screen.getByRole('button', { name: '回滚到此前' }));
   expect(await screen.findByRole('heading', { name: '原始正文' })).toBeInTheDocument();
-  expect(screen.getByLabelText('选择定稿').querySelectorAll('option')).toHaveLength(2);
+  expectRootFiles(2);
   fireEvent.keyDown(window, { key: 's', ctrlKey: true });
   await waitFor(() => expect(toLibrary(stored).documents).toHaveLength(2));
   expect(toLibrary(stored).documents[0].id).toBe(first.id);
