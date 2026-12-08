@@ -17,6 +17,7 @@ export function copyDocument(doc: DraftDocument): DraftDocument {
   return {
     id: crypto.randomUUID(),
     title: `${doc.title.slice(0, 116)} 副本`,
+    ...(doc.packageName ? { packageName: doc.packageName } : {}),
     content: doc.content,
     updatedAt: new Date().toISOString(),
   };

@@ -190,6 +190,106 @@
   height: auto;
   margin: 20px auto;
 }
+.draft-explorer {
+  margin: 12px 0 20px;
+  padding: 15px clamp(12px, 2vw, 22px);
+  border-block: 1px solid var(--cv-line);
+  background: var(--cv-paper);
+}
+.draft-explorer-heading,
+.draft-explorer h2,
+.draft-folders li,
+.draft-folder,
+.draft-files li,
+.draft-file {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.draft-explorer-heading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.draft-explorer-heading button,
+.draft-explorer svg {
+  flex-shrink: 0;
+}
+.draft-explorer h2 {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.draft-explorer-hint,
+.draft-section-label,
+.draft-explorer-status {
+  font-size: 12px;
+  color: var(--cv-muted);
+}
+.draft-explorer-status:not(:empty) {
+  color: var(--cv-accent);
+  margin-top: 8px;
+}
+.draft-section-label {
+  margin: 12px 0 4px;
+}
+.draft-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.draft-folders li {
+  border: 1px solid var(--cv-line);
+  border-radius: 7px;
+  gap: 0;
+}
+.draft-folder,
+.draft-file {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  padding: 8px;
+}
+.draft-folder {
+  color: var(--cv-accent);
+  padding: 10px;
+}
+.draft-folder span,
+.draft-file span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.draft-folder small {
+  display: block;
+  color: var(--cv-muted);
+}
+.draft-enter {
+  padding: 10px 6px;
+}
+.draft-files li + li {
+  border-top: 1px solid var(--cv-line);
+}
+.draft-files li {
+  justify-content: space-between;
+}
+.draft-file {
+  cursor: grab;
+}
+.draft-file[aria-current='true'] {
+  color: var(--cv-accent);
+  font-weight: 600;
+}
+.draft-move {
+  max-width: 40%;
+  color: var(--cv-accent);
+  background: var(--cv-paper);
+  font-size: 12px;
+  padding: 6px;
+}
+.draft-explorer .is-drop {
+  outline: 2px dashed var(--cv-accent);
+  background: var(--cv-tint);
+}
 .draft-library-bar,
 .draft-document-meta,
 .draft-create,

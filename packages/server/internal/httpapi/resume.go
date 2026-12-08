@@ -28,12 +28,29 @@ func validResume(raw json.RawMessage) bool {
 		return validResumeContent(raw)
 	}
 	body, err := fields(raw, "version", "documents")
+	if err != nil {
+		body, err = fields(raw, "version", "documents", "packages")
+	}
 	if err != nil || version.Version != 2 {
 		return false
 	}
 	var documents []json.RawMessage
 	if string(body["documents"]) == "null" || json.Unmarshal(body["documents"], &documents) != nil || len(documents) > 50 {
 		return false
+	}
+	packages := map[string]bool{}
+	if rawNames := body["packages"]; rawNames != nil {
+		var names []json.RawMessage
+		if json.Unmarshal(rawNames, &names) != nil || len(names) > 100 {
+			return false
+		}
+		for _, rawName := range names {
+			var name string
+			if !journalText(rawName, 60, false) || json.Unmarshal(rawName, &name) != nil || strings.TrimSpace(name) != name || strings.ContainsAny(name, "\r\n\t") || packages[name] {
+				return false
+			}
+			packages[name] = true
+		}
 	}
 	ids := map[string]bool{}
 	total := 0
@@ -43,7 +60,7 @@ func validResume(raw json.RawMessage) bool {
 			return false
 		}
 		required := []string{"id", "title", "content"}
-		for _, optional := range []string{"kind", "updatedAt"} {
+		for _, optional := range []string{"kind", "updatedAt", "packageName"} {
 			if _, exists := keys[optional]; exists {
 				required = append(required, optional)
 			}
@@ -54,6 +71,12 @@ func validResume(raw json.RawMessage) bool {
 			id != strings.ToLower(id) || ids[id] || !journalText(doc["title"], 120, false) ||
 			!validResumeContent(doc["content"]) {
 			return false
+		}
+		if rawName := doc["packageName"]; rawName != nil {
+			var name string
+			if json.Unmarshal(rawName, &name) != nil || !packages[name] {
+				return false
+			}
 		}
 		// Legacy categorized snapshots and backups remain readable; new drafts need no category.
 		if doc["kind"] != nil &&

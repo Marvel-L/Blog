@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useHref } from 'react-router-dom';
+import { useHref, useSearchParams } from 'react-router-dom';
 import { Cloud, Download, FileText, History, LockKeyhole, RefreshCw, Upload, X } from 'lucide-react';
 import { AccountCredentials } from '@/cloud/AccountCredentials';
 import { Seo } from '@/components/Seo';
@@ -26,6 +26,11 @@ const statusText = {
 
 export default function Resume() {
   const resume = useResume();
+  const [params] = useSearchParams();
+  const library = resume.view?.state;
+  const directoryOnly =
+    !library?.documents.length ||
+    (!!library.packages?.length && !library.documents.some((doc) => doc.id === params.get('document')));
   const [backupError, setBackupError] = useState('');
   const returnTo = useHref('/resume');
   const backupLibrary = () => {
@@ -99,7 +104,7 @@ export default function Resume() {
             )}
           </Drafts>
           {backupError && <p role="alert">{backupError}</p>}
-          {!resume.view.state.documents.length && (
+          {directoryOnly && (
             <div className="resume-empty-sync">
               <p role="status">{statusText[resume.view.status]}</p>
               {(resume.error || resume.view.error || resume.view.recoveryError) && (
@@ -153,6 +158,7 @@ function Workspace({
   const [preview, setPreview] = useState<{
     base: DraftLibrary;
     items: ImportItem[];
+    packages?: string[];
     label: string;
     notice: string;
   } | null>(null);
@@ -187,7 +193,16 @@ function Workspace({
   const exportBackup = () => {
     try {
       downloadBlob(
-        new Blob([JSON.stringify({ version: 2, documents: [doc] }, null, 2)], { type: 'application/json' }),
+        new Blob(
+          [
+            JSON.stringify(
+              { version: 2, documents: [doc], ...(doc.packageName ? { packages: [doc.packageName] } : {}) },
+              null,
+              2,
+            ),
+          ],
+          { type: 'application/json' },
+        ),
         `${downloadTitle(doc.title)}-备份.json`,
       );
     } catch {
@@ -211,7 +226,13 @@ function Workspace({
       if (libraryRef.current !== before) throw new Error('读取文件期间定稿已更改，请重新导入。');
       const imported = backup ? JSON.parse(text) : { version: 1, markdown: text, comments: [] };
       if (backup && validLibrary(imported)) {
-        setPreview({ base: before, items: planImport(before, imported), label: input.name, notice: '' });
+        setPreview({
+          base: before,
+          items: planImport(before, imported),
+          packages: imported.packages,
+          label: input.name,
+          notice: '',
+        });
         return;
       }
       if (!validResumeState(imported)) throw new Error('文件格式或内容长度不符合定稿要求。');
@@ -233,7 +254,7 @@ function Workspace({
     if (!preview) return;
     try {
       if (libraryRef.current !== preview.base) throw new Error('预览期间定稿已更改，请重新导入以核对最新版本。');
-      const next = applyImport(preview.base, preview.items, choices);
+      const next = applyImport(preview.base, preview.items, choices, preview.packages);
       resume.importLibrary(next, preview.label);
       const added = preview.items.filter((item) => item.status === 'new').length;
       const updated = preview.items.filter(
@@ -534,7 +555,13 @@ function ImportHistory({ resume }: { resume: ReturnType<typeof useResume> }) {
               <div>
                 <strong>{record.label}</strong>
                 <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString('zh-CN')}</time>
-                <span>{record.changes.map((change) => change.before?.title ?? change.after?.title).join('、')}</span>
+                <span>
+                  {[
+                    ...record.changes.map((change) => change.before?.title ?? change.after?.title),
+                    ...(record.packageChanges?.added ?? []),
+                    ...(record.packageChanges?.removed ?? []),
+                  ].join('、')}
+                </span>
               </div>
               <button
                 type="button"

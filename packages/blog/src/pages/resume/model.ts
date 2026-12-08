@@ -21,6 +21,8 @@ export interface ResumeState {
   comments?: ResumeComment[];
 }
 export const MAX_DOCUMENTS = 50;
+export const MAX_PACKAGES = 100;
+export const MAX_PACKAGE_NAME = 60;
 export const MAX_LIBRARY_MARKDOWN = 1000000;
 export interface DraftDocument {
   id: string;
@@ -29,10 +31,14 @@ export interface DraftDocument {
   kind?: 'resume' | 'interview' | 'notes';
   content: ResumeState;
   updatedAt?: string;
+  /** Exact name of the containing Package. Omitted for articles in the root. */
+  packageName?: string;
 }
 export interface DraftLibrary {
   version: 2;
   documents: DraftDocument[];
+  /** User-created, single-level directories, including empty ones. Legacy libraries omit this list. */
+  packages?: string[];
 }
 export type StoredResume = ResumeState | DraftLibrary;
 export interface ResumeSnapshot<T = ResumeState> {
@@ -124,20 +130,35 @@ export function validTimestamp(value: unknown): value is string {
   );
 }
 
+export function validPackageName(name: unknown): name is string {
+  return validText(name, MAX_PACKAGE_NAME) && name === name.trim() && !/[\r\n\t]/.test(name);
+}
+
 export function validLibrary(value: unknown): value is DraftLibrary {
   if (!value || typeof value !== 'object') return false;
   const library = value as DraftLibrary;
   const ids = new Set<string>();
+  const packages = new Set<string>();
+  if (library.packages !== undefined) {
+    if (!Array.isArray(library.packages) || library.packages.length > MAX_PACKAGES) return false;
+    for (const name of library.packages) {
+      if (!validPackageName(name) || packages.has(name)) return false;
+      packages.add(name);
+    }
+  }
   let total = 0;
   return (
-    Object.keys(library).sort().join(',') === 'documents,version' &&
+    Object.keys(library).every((key) => ['documents', 'version', 'packages'].includes(key)) &&
     library.version === 2 &&
     Array.isArray(library.documents) &&
     library.documents.length <= MAX_DOCUMENTS &&
     library.documents.every((doc) => {
       if (
         !doc ||
-        !Object.keys(doc).every((key) => ['content', 'id', 'kind', 'title', 'updatedAt'].includes(key)) ||
+        !Object.keys(doc).every((key) =>
+          ['content', 'id', 'kind', 'title', 'updatedAt', 'packageName'].includes(key),
+        ) ||
+        (doc.packageName !== undefined && !packages.has(doc.packageName)) ||
         typeof doc.id !== 'string' ||
         !commentIdPattern.test(doc.id) ||
         ids.has(doc.id) ||
@@ -159,6 +180,8 @@ export function validStoredResume(value: unknown): value is StoredResume {
 }
 export function sameLibrary(a: DraftLibrary, b: DraftLibrary): boolean {
   return (
+    (a.packages?.length ?? 0) === (b.packages?.length ?? 0) &&
+    (a.packages ?? []).every((name, i) => name === b.packages?.[i]) &&
     a.documents.length === b.documents.length &&
     a.documents.every((doc, i) => sameDocument(doc, b.documents[i]) && doc.updatedAt === b.documents[i].updatedAt)
   );
@@ -167,7 +190,20 @@ export function sameLibrary(a: DraftLibrary, b: DraftLibrary): boolean {
 /** Compare the article itself, independently of timestamps and JSON property order. */
 export function sameDocument(a: DraftDocument | undefined | null, b: DraftDocument | undefined | null): boolean {
   if (!a || !b) return !a && !b;
+  return a.packageName === b.packageName && sameArticleContent(a, b);
+}
+
+function sameArticleContent(a: DraftDocument, b: DraftDocument): boolean {
   return a.id === b.id && a.title === b.title && a.kind === b.kind && sameResume(a.content, b.content);
+}
+
+/** A move is metadata-only: do not change the article ID, timestamp or content. */
+export function inPackage(doc: DraftDocument, name?: string): DraftDocument {
+  if (doc.packageName === name) return doc;
+  const next = { ...doc };
+  if (name) next.packageName = name;
+  else delete next.packageName;
+  return next;
 }
 
 /** Only overlapping edits to the same article require a choice. */
@@ -190,11 +226,33 @@ export function mergeLibraries(
     if (sameDocument(left, before)) chosen = right;
     else if (sameDocument(right, before)) chosen = left;
     else if (sameDocument(left, right)) chosen = (left?.updatedAt ?? '') > (right?.updatedAt ?? '') ? left : right;
-    else if (preferLocal) chosen = left;
+    else if (left && right && before) {
+      // A device can file an article while another edits its text. Resolve each dimension independently.
+      const content = sameArticleContent(left, before)
+        ? right
+        : sameArticleContent(right, before) || sameArticleContent(left, right) || preferLocal
+          ? left
+          : null;
+      if (
+        !content ||
+        (left.packageName !== right.packageName &&
+          left.packageName !== before.packageName &&
+          right.packageName !== before.packageName &&
+          !preferLocal)
+      )
+        return null;
+      chosen = inPackage(content, left.packageName === before.packageName ? right.packageName : left.packageName);
+    } else if (preferLocal) chosen = left;
     else return null;
     if (chosen) documents.push(chosen);
   }
-  const merged: DraftLibrary = { version: 2, documents };
+  const packages = [...new Set([...(remote.packages ?? []), ...(local.packages ?? [])])].filter(
+    (name) =>
+      !base.packages?.includes(name) ||
+      (local.packages?.includes(name) && remote.packages?.includes(name)) ||
+      documents.some((doc) => doc.packageName === name),
+  );
+  const merged: DraftLibrary = { version: 2, documents, ...(packages.length ? { packages } : {}) };
   return validLibrary(merged) ? merged : null;
 }
 export function validateResume<T = ResumeState>(data: ResumeResponse<T>): ResumeResponse<T> {

@@ -189,7 +189,8 @@ func TestDraftLibraryUpgradeIsolationAndLegacyGuard(t *testing.T) {
 		"content": map[string]any{"version": 1, "markdown": "# 原有简历"}}
 	second := map[string]any{"id": "22222222-2222-4222-8222-222222222222", "title": "项目主稿", "kind": "interview",
 		"content": map[string]any{"version": 1, "markdown": "# 异常恢复\n\n![方案图](https://example.com/flow.png)"}}
-	state := map[string]any{"version": 2, "documents": []any{first, second}}
+	second["packageName"] = "项目集"
+	state := map[string]any{"version": 2, "documents": []any{first, second}, "packages": []string{"项目集", "空目录"}}
 	send := func(base int, mutation string) string {
 		raw, _ := json.Marshal(map[string]any{"expectedUserId": id, "baseRevision": base, "mutationId": mutation, "state": state})
 		return string(raw)
@@ -203,9 +204,10 @@ func TestDraftLibraryUpgradeIsolationAndLegacyGuard(t *testing.T) {
 		t.Fatal("library upgrade lost a document")
 	}
 	var persisted struct {
-		Documents []struct{ Kind string }
+		Packages  []string
+		Documents []struct{ Kind, PackageName string }
 	}
-	if json.Unmarshal(got.State, &persisted) != nil || len(persisted.Documents) != 2 || persisted.Documents[1].Kind != "interview" {
+	if json.Unmarshal(got.State, &persisted) != nil || len(persisted.Documents) != 2 || persisted.Documents[1].Kind != "interview" || persisted.Documents[1].PackageName != "项目集" || len(persisted.Packages) != 2 || persisted.Packages[1] != "空目录" {
 		t.Fatal("historical library metadata was rejected or rewritten")
 	}
 	// Old clients, even with the latest revision, cannot wipe the library.
