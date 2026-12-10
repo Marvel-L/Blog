@@ -8,6 +8,8 @@
 
 每日遗留由用户主动记录，保留来源日期与补充说明；支持安排今天/明天、完成、回看当日记录和删除撤销。未完成记录跨日可见，完成记录可按完成日期查找。每日遗留不计入月度进度，不写入项目 Markdown 或 GitHub 提交队列。
 
+2026-12-10：日视图先展示来源日期早于所选日期的历史记录，再展示当日记录；各组内仍按优先级、来源日期排序。未完成的历史任务标题和来源日期沿用月视图的红色，已完成记录恢复完成样式。任务名称支持 `[文字](https://…)` 和 `(文字)[https://…]` 链接，显示链接文字并在新标签页打开 HTTP/HTTPS 地址；普通文字及独立编辑按钮可打开编辑器，编辑和云端保存保留原始名称。
+
 `GET /api/v1/planner/daily` 与 `PUT /api/v1/planner/daily` 沿用 Planner 会话/精确 Origin 授权规则，用户身份由服务端获取。现有系统账号须先绑定 GitHub 的业务守卫保持。响应为 `{user, planner: {state, revision, updatedAt}}`；PUT 使用 `{baseRevision, mutationId, state}`，乐观版本冲突返回 409 及远端快照，重复请求幂等，同一个 mutation ID 不能改写请求内容。
 
 新增迁移 `012_planner_daily.sql` 创建按 `user_id` 隔离的私有 JSONB 快照；保存事务锁定用户行，串行处理同一账号并发写入。每日状态为 `{version: 1, tasks}`，每条任务包含 `id`、`text`、`date`、`note`、`priority`、`scheduledFor`、`completedOn`。最多 1000 条，日期必须有效且排期/完成日期不早于来源日期。删除用户时级联清理。

@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, LockKeyhole, Plus, Sun, Sunrise } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  LockKeyhole,
+  MoreHorizontal,
+  Plus,
+  Sun,
+  Sunrise,
+} from 'lucide-react';
 import { dailyTasksFor, shiftDate, validDate, type DailyTask } from './daily-model';
+import { DailyTaskTitle } from './DailyTaskTitle';
 import { TaskEditor, type TaskFields } from './TaskEditor';
 import type { useDailyPlanner } from './useDailyPlanner';
 
@@ -40,7 +51,10 @@ export function DailyPanel({
   const tasks = useMemo(
     () =>
       dailyTasksFor(daily.state, day, filter).sort(
-        (a, b) => Number(b.priority === 'high') - Number(a.priority === 'high') || a.date.localeCompare(b.date),
+        (a, b) =>
+          Number(b.date < day) - Number(a.date < day) ||
+          Number(b.priority === 'high') - Number(a.priority === 'high') ||
+          a.date.localeCompare(b.date),
       ),
     [daily.state, day, filter],
   );
@@ -156,16 +170,26 @@ export function DailyPanel({
       ) : (
         <div className="planner-daily-list">
           {tasks.map((task) => (
-            <article className={`planner-daily-item ${task.completedOn ? 'is-completed' : ''}`} key={task.id}>
+            <article
+              className={`planner-daily-item ${task.completedOn ? 'is-completed' : ''} ${task.date < day && !task.completedOn ? 'is-overdue' : ''}`}
+              key={task.id}
+            >
               <div className="planner-daily-title">
-                <button className="planner-task-title" onClick={() => setEditor(task)}>
-                  {task.text}
-                </button>
+                <DailyTaskTitle text={task.text} onEdit={() => setEditor(task)} />
                 {task.priority === 'high' && <span className="planner-tag planner-priority">优先</span>}
+                <button
+                  className="planner-icon planner-edit"
+                  aria-label={`编辑 ${task.text}`}
+                  onClick={() => setEditor(task)}
+                >
+                  <MoreHorizontal />
+                </button>
               </div>
               {task.note && <p>{task.note}</p>}
               <div className="planner-task-meta">
-                <span>{task.date === day ? '当日记录' : `遗留自 ${task.date.slice(5)}`}</span>
+                <span className={task.date < day && !task.completedOn ? 'planner-tag planner-overdue-date' : undefined}>
+                  {task.date === day ? '当日记录' : `遗留自 ${task.date.slice(5)}`}
+                </span>
                 {task.scheduledFor && <span className="planner-scheduled">安排于 {task.scheduledFor.slice(5)}</span>}
                 {task.completedOn && <span>{task.completedOn.slice(5)} 完成</span>}
               </div>

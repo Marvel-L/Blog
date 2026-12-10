@@ -40,7 +40,7 @@
   cursor: default;
   opacity: 0.45;
 }
-.planner-page :is(button, input, textarea, select):focus-visible {
+.planner-page :is(a, button, input, textarea, select):focus-visible {
   outline: 2px solid var(--planner-accent);
   outline-offset: 3px;
 }
@@ -492,10 +492,12 @@
   font-size: inherit;
   font-weight: 600;
 }
-.planner-task-row.is-overdue .planner-task-title {
+.planner-task-row.is-overdue .planner-task-title,
+.planner-daily-item.is-overdue .planner-task-title {
   color: var(--planner-danger);
 }
-.planner-task-meta .planner-overdue-month {
+.planner-task-meta .planner-overdue-month,
+.planner-task-meta .planner-overdue-date {
   color: var(--planner-danger);
   background: color-mix(in srgb, var(--planner-danger) 10%, var(--planner-surface));
 }
@@ -537,6 +539,23 @@
 }
 .planner-task-title:hover {
   color: var(--planner-accent);
+}
+.planner-task-title :is(button, a) {
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+.planner-task-text {
+  max-width: 100%;
+  white-space: pre-wrap;
+}
+.planner-task-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.planner-task-link:hover {
+  text-decoration-color: currentColor;
 }
 .planner-task-meta {
   display: flex;
@@ -729,7 +748,12 @@
   gap: 7px;
 }
 .planner-daily-title .planner-task-title {
+  min-width: 0;
   font-size: 14px !important;
+}
+.planner-daily-item:hover .planner-edit,
+.planner-daily-item:focus-within .planner-edit {
+  opacity: 1;
 }
 .planner-daily-item > p {
   margin-top: 5px;
