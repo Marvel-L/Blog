@@ -1,0 +1,38 @@
+{
+  "id": "cache-selection-light",
+  "brand": {
+    "name": "Cache selection technical diagrams",
+    "checkedAt": "2026-12-10",
+    "sources": [
+      {
+        "kind": "user-provided",
+        "reference": "Use light components and clear connectors for technical diagrams."
+      },
+      {
+        "kind": "official-product-documentation",
+        "url": "https://redis.io/docs/latest/develop/clients/client-side-caching/"
+      }
+    ]
+  },
+  "palette": {
+    "primary": "#64748B",
+    "series": ["#64748B"],
+    "other": "#A3A3A3",
+    "background": "#FFFFFF",
+    "text": "#0A0A0A",
+    "mutedText": "#404040",
+    "connector": "#737373",
+    "emphasisFill": "#EEF5FF",
+    "emphasisText": "#0A0A0A",
+    "neutral": {
+      "fill": "#FFFFFF",
+      "stroke": "#94A3B8",
+      "text": "#0A0A0A"
+    },
+    "secondary": {
+      "fill": "#F8FAFC",
+      "stroke": "#CBD5E1",
+      "text": "#0A0A0A"
+    }
+  }
+}

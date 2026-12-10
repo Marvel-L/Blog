@@ -1,0 +1,2156 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "cache-selection-technical-diagrams",
+  "elements": [
+    {
+      "id": "cache-note-selection-title",
+      "type": "text",
+      "x": 50,
+      "y": 30,
+      "width": 850,
+      "height": 36,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地缓存还是 Redis？",
+      "fontSize": 28,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.092Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地缓存还是 Redis？",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-selection-intro",
+      "type": "text",
+      "x": 50,
+      "y": 78,
+      "width": 850,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "先判断共享，再判断热点和可接受的旧数据",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.093Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "先判断共享，再判断热点和可接受的旧数据",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-selection-shared-state",
+      "type": "diamond",
+      "x": 70,
+      "y": 140,
+      "width": 360,
+      "height": 120,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-shared-state"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-state",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-no-state",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-shared-state-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-shared-state-text",
+      "type": "text",
+      "x": 151,
+      "y": 180,
+      "width": 198.00000000000003,
+      "height": 40,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "全局计数、锁等\n共享状态？",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-shared-state"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.094Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "全局计数、锁等\n共享状态？",
+      "autoResize": false,
+      "containerId": "cache-note-selection-shared-state"
+    },
+    {
+      "id": "cache-note-selection-shared-results",
+      "type": "diamond",
+      "x": 70,
+      "y": 380,
+      "width": 360,
+      "height": 120,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-shared-results"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-state",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-no-share",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-yes-share",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-shared-results-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-shared-results-text",
+      "type": "text",
+      "x": 151,
+      "y": 420,
+      "width": 198.00000000000003,
+      "height": 40,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "需要共享\n缓存结果？",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-shared-results"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.095Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "需要共享\n缓存结果？",
+      "autoResize": false,
+      "containerId": "cache-note-selection-shared-results"
+    },
+    {
+      "id": "cache-note-selection-hot-read",
+      "type": "diamond",
+      "x": 70,
+      "y": 620,
+      "width": 360,
+      "height": 120,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-hot-read"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-share",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-yes-hot",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-no-hot",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-hot-read-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-hot-read-text",
+      "type": "text",
+      "x": 151,
+      "y": 660,
+      "width": 198.00000000000003,
+      "height": 40,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "热点重复读，且\n允许短暂旧数据？",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-hot-read"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.095Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "热点重复读，且\n允许短暂旧数据？",
+      "autoResize": false,
+      "containerId": "cache-note-selection-hot-read"
+    },
+    {
+      "id": "cache-note-selection-atomic",
+      "type": "rectangle",
+      "x": 670,
+      "y": 160,
+      "width": 240,
+      "height": 80,
+      "backgroundColor": "#EEF5FF",
+      "strokeColor": "#64748B",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-atomic"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-state",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-atomic-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-atomic-text",
+      "type": "text",
+      "x": 682,
+      "y": 190,
+      "width": 216,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Redis 原子读写",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-atomic"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.096Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "Redis 原子读写",
+      "autoResize": false,
+      "containerId": "cache-note-selection-atomic"
+    },
+    {
+      "id": "cache-note-selection-local",
+      "type": "rectangle",
+      "x": 670,
+      "y": 400,
+      "width": 240,
+      "height": 80,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-local"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-share",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-local-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-local-text",
+      "type": "text",
+      "x": 682,
+      "y": 430,
+      "width": 216,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地缓存",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-local"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.097Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地缓存",
+      "autoResize": false,
+      "containerId": "cache-note-selection-local"
+    },
+    {
+      "id": "cache-note-selection-both",
+      "type": "rectangle",
+      "x": 670,
+      "y": 640,
+      "width": 240,
+      "height": 80,
+      "backgroundColor": "#EEF5FF",
+      "strokeColor": "#64748B",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-both"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-hot",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-both-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-both-text",
+      "type": "text",
+      "x": 682,
+      "y": 670,
+      "width": 216,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地 + Redis",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-both"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.098Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地 + Redis",
+      "autoResize": false,
+      "containerId": "cache-note-selection-both"
+    },
+    {
+      "id": "cache-note-selection-redis",
+      "type": "rectangle",
+      "x": 130,
+      "y": 880,
+      "width": 240,
+      "height": 80,
+      "backgroundColor": "#EEF5FF",
+      "strokeColor": "#64748B",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-selection-redis"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-hot",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-selection-redis-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-redis-text",
+      "type": "text",
+      "x": 142,
+      "y": 910,
+      "width": 216,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Redis 共享缓存",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-selection-redis"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.099Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "Redis 共享缓存",
+      "autoResize": false,
+      "containerId": "cache-note-selection-redis"
+    },
+    {
+      "id": "cache-note-selection-yes-state",
+      "type": "arrow",
+      "x": 438,
+      "y": 200,
+      "width": 224,
+      "height": 0,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          224,
+          2.842170943040401e-14
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-shared-state"
+      },
+      "end": {
+        "id": "cache-note-selection-atomic"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-shared-state",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-atomic",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-state-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-yes-state-label",
+      "type": "text",
+      "x": 532,
+      "y": 190,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "是",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.100Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "是",
+      "autoResize": false,
+      "containerId": "cache-note-selection-yes-state"
+    },
+    {
+      "id": "cache-note-selection-no-state",
+      "type": "arrow",
+      "x": 250,
+      "y": 268,
+      "width": 0,
+      "height": 104,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          104
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-shared-state"
+      },
+      "end": {
+        "id": "cache-note-selection-shared-results"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-shared-state",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-shared-results",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-state-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-no-state-label",
+      "type": "text",
+      "x": 232,
+      "y": 310,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "否",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.100Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "否",
+      "autoResize": false,
+      "containerId": "cache-note-selection-no-state"
+    },
+    {
+      "id": "cache-note-selection-no-share",
+      "type": "arrow",
+      "x": 438,
+      "y": 440,
+      "width": 224,
+      "height": 0,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          224,
+          0
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-shared-results"
+      },
+      "end": {
+        "id": "cache-note-selection-local"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-shared-results",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-local",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-share-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-no-share-label",
+      "type": "text",
+      "x": 532,
+      "y": 430,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "否",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.101Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "否",
+      "autoResize": false,
+      "containerId": "cache-note-selection-no-share"
+    },
+    {
+      "id": "cache-note-selection-yes-share",
+      "type": "arrow",
+      "x": 250,
+      "y": 508,
+      "width": 0,
+      "height": 104,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          104
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-shared-results"
+      },
+      "end": {
+        "id": "cache-note-selection-hot-read"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-shared-results",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-hot-read",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-share-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:16:52.779Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-yes-share-label",
+      "type": "text",
+      "x": 232,
+      "y": 550,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "是",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.779Z",
+      "updatedAt": "2026-12-10T07:19:40.102Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "是",
+      "autoResize": false,
+      "containerId": "cache-note-selection-yes-share"
+    },
+    {
+      "id": "cache-note-selection-yes-hot",
+      "type": "arrow",
+      "x": 438,
+      "y": 680,
+      "width": 224,
+      "height": 0,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          224,
+          0
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-hot-read"
+      },
+      "end": {
+        "id": "cache-note-selection-both"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-hot-read",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-both",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-yes-hot-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-yes-hot-label",
+      "type": "text",
+      "x": 532,
+      "y": 670,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "是",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.102Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "是",
+      "autoResize": false,
+      "containerId": "cache-note-selection-yes-hot"
+    },
+    {
+      "id": "cache-note-selection-no-hot",
+      "type": "arrow",
+      "x": 250,
+      "y": 748,
+      "width": 0,
+      "height": 124,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          124
+        ]
+      ],
+      "start": {
+        "id": "cache-note-selection-hot-read"
+      },
+      "end": {
+        "id": "cache-note-selection-redis"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-selection-hot-read",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-selection-redis",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-selection-no-hot-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-selection-no-hot-label",
+      "type": "text",
+      "x": 232,
+      "y": 800,
+      "width": 36,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "否",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.103Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "否",
+      "autoResize": false,
+      "containerId": "cache-note-selection-no-hot"
+    },
+    {
+      "id": "cache-note-selection-footer",
+      "type": "text",
+      "x": 50,
+      "y": 1010,
+      "width": 850,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "不能丢失的业务数据，需要可靠的持久化来源",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.103Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "不能丢失的业务数据，需要可靠的持久化来源",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-title",
+      "type": "text",
+      "x": 1150,
+      "y": 30,
+      "width": 900,
+      "height": 36,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "两级缓存：本地复用，Redis 共享",
+      "fontSize": 28,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.104Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "两级缓存：本地复用，Redis 共享",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-intro",
+      "type": "text",
+      "x": 1150,
+      "y": 78,
+      "width": 900,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "应用负责回源与回填；图中连线表示逻辑读取路径",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.104Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "应用负责回源与回填；图中连线表示逻辑读取路径",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-instance-a",
+      "type": "rectangle",
+      "x": 1170,
+      "y": 150,
+      "width": 360,
+      "height": 290,
+      "backgroundColor": "#F8FAFC",
+      "strokeColor": "#CBD5E1",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-instance-b",
+      "type": "rectangle",
+      "x": 1670,
+      "y": 150,
+      "width": 360,
+      "height": 290,
+      "backgroundColor": "#F8FAFC",
+      "strokeColor": "#CBD5E1",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-a-title",
+      "type": "text",
+      "x": 1195,
+      "y": 174,
+      "width": 280,
+      "height": 25,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "应用实例 A",
+      "fontSize": 20,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.112Z",
+      "version": 3,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "应用实例 A",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-b-title",
+      "type": "text",
+      "x": 1695,
+      "y": 174,
+      "width": 280,
+      "height": 25,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "应用实例 B",
+      "fontSize": 20,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.114Z",
+      "version": 3,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "应用实例 B",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-request-a",
+      "type": "rectangle",
+      "x": 1240,
+      "y": 230,
+      "width": 220,
+      "height": 60,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-request-a",
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-read-local-a",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-request-a-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.112Z",
+      "version": 2
+    },
+    {
+      "id": "cache-note-layers-request-a-text",
+      "type": "text",
+      "x": 1252,
+      "y": 250,
+      "width": 196,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "请求",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-request-a",
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.112Z",
+      "version": 3,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "请求",
+      "autoResize": false,
+      "containerId": "cache-note-layers-request-a"
+    },
+    {
+      "id": "cache-note-layers-request-b",
+      "type": "rectangle",
+      "x": 1740,
+      "y": 230,
+      "width": 220,
+      "height": 60,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-request-b",
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-read-local-b",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-request-b-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.114Z",
+      "version": 2
+    },
+    {
+      "id": "cache-note-layers-request-b-text",
+      "type": "text",
+      "x": 1752,
+      "y": 250,
+      "width": 196,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "请求",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-request-b",
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.114Z",
+      "version": 3,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "请求",
+      "autoResize": false,
+      "containerId": "cache-note-layers-request-b"
+    },
+    {
+      "id": "cache-note-layers-local-a",
+      "type": "rectangle",
+      "x": 1240,
+      "y": 360,
+      "width": 220,
+      "height": 60,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-local-a",
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-read-local-a",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-miss-local-a",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-local-a-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.113Z",
+      "version": 2
+    },
+    {
+      "id": "cache-note-layers-local-a-text",
+      "type": "text",
+      "x": 1252,
+      "y": 380,
+      "width": 196,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地缓存 A",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-local-a",
+        "cache-note-layers-instance-a"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.113Z",
+      "version": 3,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地缓存 A",
+      "autoResize": false,
+      "containerId": "cache-note-layers-local-a"
+    },
+    {
+      "id": "cache-note-layers-local-b",
+      "type": "rectangle",
+      "x": 1740,
+      "y": 360,
+      "width": 220,
+      "height": 60,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-local-b",
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-read-local-b",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-miss-local-b",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-local-b-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.115Z",
+      "version": 2
+    },
+    {
+      "id": "cache-note-layers-local-b-text",
+      "type": "text",
+      "x": 1752,
+      "y": 380,
+      "width": 196,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地缓存 B",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-local-b",
+        "cache-note-layers-instance-b"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.115Z",
+      "version": 3,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地缓存 B",
+      "autoResize": false,
+      "containerId": "cache-note-layers-local-b"
+    },
+    {
+      "id": "cache-note-layers-redis",
+      "type": "rectangle",
+      "x": 1270,
+      "y": 620,
+      "width": 660,
+      "height": 80,
+      "backgroundColor": "#EEF5FF",
+      "strokeColor": "#64748B",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-redis"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-miss-local-a",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-miss-local-b",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-miss-redis",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-redis-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-redis-text",
+      "type": "text",
+      "x": 1282,
+      "y": 650,
+      "width": 636,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Redis 共享缓存",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-redis"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.108Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "Redis 共享缓存",
+      "autoResize": false,
+      "containerId": "cache-note-layers-redis"
+    },
+    {
+      "id": "cache-note-layers-source",
+      "type": "rectangle",
+      "x": 1370,
+      "y": 860,
+      "width": 460,
+      "height": 80,
+      "backgroundColor": "#FFFFFF",
+      "strokeColor": "#94A3B8",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "cache-note-layers-source"
+      ],
+      "locked": false,
+      "roundness": {
+        "type": 3,
+        "value": 12
+      },
+      "fillStyle": "solid",
+      "boundElements": [
+        {
+          "id": "cache-note-layers-miss-redis",
+          "type": "arrow"
+        },
+        {
+          "id": "cache-note-layers-source-text",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-source-text",
+      "type": "text",
+      "x": 1382,
+      "y": 890,
+      "width": 436,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "数据源（数据库 / 上游接口）",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [
+        "cache-note-layers-source"
+      ],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.109Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "数据源（数据库 / 上游接口）",
+      "autoResize": false,
+      "containerId": "cache-note-layers-source"
+    },
+    {
+      "id": "cache-note-layers-read-local-a",
+      "type": "arrow",
+      "x": 1350,
+      "y": 298,
+      "width": 0,
+      "height": 54,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          54
+        ]
+      ],
+      "start": {
+        "id": "cache-note-layers-request-a"
+      },
+      "end": {
+        "id": "cache-note-layers-local-a"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-layers-request-a",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-layers-local-a",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-read-local-b",
+      "type": "arrow",
+      "x": 1850,
+      "y": 298,
+      "width": 0,
+      "height": 54,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          54
+        ]
+      ],
+      "start": {
+        "id": "cache-note-layers-request-b"
+      },
+      "end": {
+        "id": "cache-note-layers-local-b"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-layers-request-b",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-layers-local-b",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-miss-local-a",
+      "type": "arrow",
+      "x": 1383.2130420297642,
+      "y": 425.87008539214537,
+      "width": 0,
+      "height": 184,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          174.31465668121245,
+          188.25982921570926
+        ]
+      ],
+      "start": {
+        "id": "cache-note-layers-local-a"
+      },
+      "end": {
+        "id": "cache-note-layers-redis"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-layers-local-a",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-layers-redis",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-layers-miss-local-a-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-miss-local-a-label",
+      "type": "text",
+      "x": 1388.3703703703704,
+      "y": 510,
+      "width": 164,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "未命中 / 需刷新",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.109Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "未命中 / 需刷新",
+      "autoResize": false,
+      "containerId": "cache-note-layers-miss-local-a"
+    },
+    {
+      "id": "cache-note-layers-miss-local-b",
+      "type": "arrow",
+      "x": 1816.7869579702358,
+      "y": 425.87008539214537,
+      "width": 0,
+      "height": 184,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -174.31465668121245,
+          188.25982921570926
+        ]
+      ],
+      "start": {
+        "id": "cache-note-layers-local-b"
+      },
+      "end": {
+        "id": "cache-note-layers-redis"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-layers-local-b",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-layers-redis",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-layers-miss-local-b-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-miss-local-b-label",
+      "type": "text",
+      "x": 1647.6296296296296,
+      "y": 510,
+      "width": 164,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "未命中 / 需刷新",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.110Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "未命中 / 需刷新",
+      "autoResize": false,
+      "containerId": "cache-note-layers-miss-local-b"
+    },
+    {
+      "id": "cache-note-layers-miss-redis",
+      "type": "arrow",
+      "x": 1600,
+      "y": 708,
+      "width": 0,
+      "height": 144,
+      "backgroundColor": "transparent",
+      "strokeColor": "#737373",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          144
+        ]
+      ],
+      "start": {
+        "id": "cache-note-layers-redis"
+      },
+      "end": {
+        "id": "cache-note-layers-source"
+      },
+      "startArrowhead": null,
+      "endArrowhead": "triangle",
+      "elbowed": false,
+      "startBinding": {
+        "elementId": "cache-note-layers-redis",
+        "focus": 0,
+        "gap": 8
+      },
+      "endBinding": {
+        "elementId": "cache-note-layers-source",
+        "focus": 0,
+        "gap": 8
+      },
+      "boundElements": [
+        {
+          "id": "cache-note-layers-miss-redis-label",
+          "type": "text"
+        }
+      ],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:16:52.780Z",
+      "version": 1
+    },
+    {
+      "id": "cache-note-layers-miss-redis-label",
+      "type": "text",
+      "x": 1518,
+      "y": 770,
+      "width": 164,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Redis 未命中",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.110Z",
+      "version": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "Redis 未命中",
+      "autoResize": false,
+      "containerId": "cache-note-layers-miss-redis"
+    },
+    {
+      "id": "cache-note-layers-local-note",
+      "type": "text",
+      "x": 1170,
+      "y": 970,
+      "width": 850,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "本地命中且满足新鲜度要求时，直接返回",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.111Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "本地命中且满足新鲜度要求时，直接返回",
+      "autoResize": false
+    },
+    {
+      "id": "cache-note-layers-footer",
+      "type": "text",
+      "x": 1150,
+      "y": 1010,
+      "width": 920,
+      "height": 20,
+      "backgroundColor": "transparent",
+      "strokeColor": "#0A0A0A",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "text": "读取成功后按策略回填；本地副本需要过期或失效机制",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "groupIds": [],
+      "locked": false,
+      "roundness": null,
+      "fillStyle": "solid",
+      "boundElements": [],
+      "createdAt": "2026-12-10T07:16:52.780Z",
+      "updatedAt": "2026-12-10T07:19:40.111Z",
+      "version": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "originalText": "读取成功后按策略回填；本地副本需要过期或失效机制",
+      "autoResize": false
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#FFFFFF"
+  },
+  "files": {}
+}
