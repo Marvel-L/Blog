@@ -1,5 +1,5 @@
 {
-  "id": "db",
+  "id": "redis",
   "name": "redis",
   "subtitle": "从入门到入土",
   "edition": "redis",
