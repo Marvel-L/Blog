@@ -17,6 +17,7 @@ describe('Anki cloud 静态入口', () => {
     expect(getPrivateWorkspaceStaticPages('cloud')).toEqual([
       { path: 'resume', schemaFromSeo: true },
       { path: 'image-upload', schemaFromSeo: true },
+      { path: 'reports', schemaFromSeo: true },
     ]);
     expect(getPrivateWorkspaceStaticPages('pages')).toEqual([]);
     expect(getPrivateWorkspaceStaticPages(undefined)).toEqual([]);

@@ -26,6 +26,7 @@ import { buildRssFeed } from './feed-generator.mjs';
 import { fetchCommentCounts } from './fetch-giscus-comments.mjs';
 import { SHUOSHUO_IMAGE_OPTIONS, siblingContentImageUrl, siblingImageRelative } from '@d-blog/blog/post-image-src';
 import { getGitFileDates, resolvePostDates } from './lib/git-file-dates.mjs';
+import { buildRepositoryActivity } from './lib/repository-activity.mjs';
 import { listMarkdownFiles } from './lib/list-markdown-files.mjs';
 import { runCompressContentImagesCli, writeImageCompressReport } from './compress-content-images.mjs';
 import { copyContentImages } from './lib/copy-content-images.mjs';
@@ -971,6 +972,10 @@ fs.writeFileSync(path.join(OUTPUT_JSON_DIR, 'friends.json'), JSON.stringify(frie
 logger.step('Generated friends.json', `friends=${friends.length} sourceFiles=${friendFiles.length}`);
 
 fs.writeFileSync(path.join(OUTPUT_JSON_DIR, 'shuoshuo.json'), JSON.stringify(shuoshuo, null, 2));
+fs.writeFileSync(
+  path.join(OUTPUT_JSON_DIR, 'repository-activity.json'),
+  JSON.stringify(buildRepositoryActivity({ cwd: REPO_ROOT, posts, shuoshuo })),
+);
 logger.step('Generated shuoshuo.json', `shuoshuo=${shuoshuo.length} sourceFiles=${shuoshuoFiles.length}`);
 
 const siteAbsoluteUrl = (route = '/') => new URL(toPublicPath(route), `${SITE_URL}/`).toString();

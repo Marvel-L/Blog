@@ -81,6 +81,9 @@ func (s *Store) SaveResume(ctx context.Context, userID string, base int64, mutat
 	if v.Revision != base {
 		return v, true, nil
 	}
+	if err = recordReportChanges(ctx, tx, userID, "drafts", v.State, state, mutation); err != nil {
+		return v, false, err
+	}
 	err = tx.QueryRow(ctx, `INSERT INTO resumes(user_id,state,revision) VALUES($1,$2::jsonb,$3)
  ON CONFLICT(user_id) DO UPDATE SET state=EXCLUDED.state,revision=EXCLUDED.revision,updated_at=now()
  RETURNING state,revision,updated_at`, userID, string(state), base+1).

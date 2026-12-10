@@ -451,17 +451,27 @@ describe('Layout', () => {
     expect(screen.getByRole('link', { name: /搜索/ })).toBeInTheDocument();
   });
   it.each([
-    ['pages', 'https://43.138.216.53/Blog/resume'],
-    ['cloud', '/resume'],
-  ])('%s 导航移除 Mind，保留定稿入口', async (target, href) => {
+    ['pages', 'https://43.138.216.53/Blog/resume', 'https://43.138.216.53/Blog/reports'],
+    ['cloud', '/resume', '/reports'],
+  ])('%s 导航中报告紧接定稿，移动端保持相同顺序', async (target, href, reportHref) => {
     vi.stubEnv('VITE_DEPLOY_TARGET', target);
     stubReducedMotionForDrawer();
     renderLayout();
-    expect(screen.getByRole('link', { name: '定稿' })).toHaveAttribute('href', href);
+    const resume = screen.getByRole('link', { name: '定稿' });
+    const reports = screen.getByRole('link', { name: '报告' });
+    expect(resume).toHaveAttribute('href', href);
+    expect(reports).toHaveAttribute('href', reportHref);
+    expect(reports.previousElementSibling).toBe(resume);
     expect(screen.queryByRole('link', { name: 'Mind', hidden: true })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '打开更多菜单' }));
     expect(await screen.findByRole('button', { name: '关闭更多菜单' })).toBeInTheDocument();
     expect(screen.queryByText('Mind')).not.toBeInTheDocument();
+    const mobile = within(screen.getByRole('navigation', { name: '移动端栏目' }));
+    const role = target === 'cloud' ? 'button' : 'link';
+    const mobileResume = mobile.getByRole(role, { name: /^定稿/ });
+    const mobileReports = mobile.getByRole(role, { name: /^报告/ });
+    expect(mobileReports.previousElementSibling).toBe(mobileResume);
+    if (target === 'pages') expect(mobileReports).toHaveAttribute('href', reportHref);
   });
 
   it('渲染移动端底部标签栏（文章/说说/搜索/Trend/更多），友链和留言移入更多', () => {

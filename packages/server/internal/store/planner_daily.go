@@ -52,6 +52,9 @@ func (s *Store) SaveDailyPlanner(ctx context.Context, userID string, base int64,
 	if v.Revision != base {
 		return v, true, nil
 	}
+	if err = recordReportChanges(ctx, tx, userID, "planner_daily", v.State, state, mutation); err != nil {
+		return v, false, err
+	}
 	err = tx.QueryRow(ctx, `INSERT INTO planner_daily(user_id,state,revision,mutation_id,base_revision)
 		VALUES($1,$2::jsonb,$3,$4,$5) ON CONFLICT(user_id) DO UPDATE SET state=EXCLUDED.state,
 		revision=EXCLUDED.revision,mutation_id=EXCLUDED.mutation_id,base_revision=EXCLUDED.base_revision,updated_at=now()

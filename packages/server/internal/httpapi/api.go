@@ -42,6 +42,7 @@ type Persistence interface {
 	Logout(context.Context, string) error
 	RecordEvents(context.Context, string, []store.Event) (int64, error)
 	RecentEvents(context.Context, string) ([]store.RecentEvent, error)
+	ReportActivities(context.Context, string, string, string) ([]store.ReportActivity, *time.Time, error)
 	Planner(context.Context, string) (store.PlannerSnapshot, error)
 	SavePlanner(context.Context, string, int64, string, json.RawMessage, string, bool) (store.PlannerSnapshot, bool, error)
 	DailyPlanner(context.Context, string) (store.DailyPlannerSnapshot, error)
@@ -108,6 +109,7 @@ func New(c config.Config, db Persistence, exchange github.Exchange) http.Handler
 	mux.HandleFunc("POST /api/v1/auth/logout", a.logout)
 	mux.HandleFunc("POST /api/v1/events/batch", a.events)
 	mux.HandleFunc("GET /api/v1/me/events", a.recent)
+	mux.HandleFunc("GET /api/v1/reports", a.reports)
 	mux.HandleFunc("GET /api/v1/articles/reading", a.articleReading)
 	mux.HandleFunc("PUT /api/v1/articles/reading", a.articleReading)
 	mux.HandleFunc("GET /api/v1/love/tasks", a.loveTasks)

@@ -30,6 +30,7 @@ const pageLoaders: Record<string, ModuleLoader> = {
         '/weekly-journal': () => import('../pages/weekly-journal/WeeklyJournal'),
         '/resume': () => import('../pages/resume/Resume'),
         '/image-upload': () => import('../pages/image-upload/ImageUpload'),
+        '/reports': () => import('../pages/reports/Reports'),
       }
     : {}),
   '/articles': () => import('../pages/Articles').then((m) => ({ default: m.Articles })),

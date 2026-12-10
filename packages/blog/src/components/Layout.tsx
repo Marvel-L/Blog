@@ -119,6 +119,7 @@ const navItems: NavPathItem[] = [
   { path: '/trend', label: 'Trend', hint: '数据趋势与比较', icon: TrendingUp },
   { path: '/planner', label: 'Planner', hint: '月度计划与待办', icon: CalendarDays },
   { path: '/resume', label: '定稿', hint: '简历与面试主稿', icon: FileText },
+  { path: '/reports', label: '报告', hint: '周报、月报与年报', icon: BarChart3 },
   { path: '/ocean', label: '沉沦之海', hint: '坠入一片静谧深海', icon: Waves },
   { path: '/confession', label: '忏悔', hint: '让过错安眠，向微光倾诉', icon: Church },
   { path: '/about', label: TEXT.navAbout, hint: '站点介绍', icon: Info },
@@ -1442,7 +1443,8 @@ const Navbar = ({
                         )}
                         <Link
                           to={
-                            item.path === '/resume' && import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
+                            ['/resume', '/reports'].includes(item.path) &&
+                            import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
                               ? `https://43.138.216.53/Blog${item.path}`
                               : item.path
                           }
@@ -1675,7 +1677,10 @@ const Navbar = ({
                         </>
                       );
                       if ('path' in item) {
-                        if (item.path === '/resume' && import.meta.env.VITE_DEPLOY_TARGET !== 'cloud') {
+                        if (
+                          ['/resume', '/reports'].includes(item.path) &&
+                          import.meta.env.VITE_DEPLOY_TARGET !== 'cloud'
+                        ) {
                           return (
                             <a
                               key={item.path}
@@ -2040,7 +2045,9 @@ const LayoutShell: React.FC<LayoutProps> = ({ children, hasViewTransition }) => 
       <main
         // 周记书写区高于字符鱼等前景特效（30），低于导航与账号浮层；路由动画本身会形成堆叠上下文。
         className={`relative min-w-0 w-full flex-grow px-3 sm:px-6 ${
-          ['/weekly-journal', '/resume'].includes(location.pathname.replace(/\/$/, '')) && !isLoveMode ? 'z-[31]' : ''
+          ['/weekly-journal', '/resume', '/reports'].includes(location.pathname.replace(/\/$/, '')) && !isLoveMode
+            ? 'z-[31]'
+            : ''
         } ${
           isReadingMode
             ? 'pt-6 sm:pt-8 md:pt-10'

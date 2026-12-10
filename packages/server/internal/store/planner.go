@@ -60,6 +60,9 @@ func (s *Store) SavePlanner(ctx context.Context, userID string, base int64, muta
 	if v.Revision != base {
 		return v, true, nil
 	}
+	if err = recordReportChanges(ctx, tx, userID, "planner_monthly", v.State, state, mutation); err != nil {
+		return v, false, err
+	}
 	status := "disabled"
 	var next any
 	if githubEnabled {
