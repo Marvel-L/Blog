@@ -82,7 +82,7 @@ func (g *Group) done() {
 
 1. 会尝试写入 当前的 channel 如果可以写入则写入，否则会阻塞
 
-2. 如果可以写入 则执行 Add(1) 并发一个任务，如果出现错误，会调用 canel 会函数
+2. 如果可以写入 则执行 Add(1) 并发一个任务，如果出现错误，会调用 cancel 会函数
 
 ```go
 func (g *Group) Go(f func() error) {

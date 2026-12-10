@@ -1,0 +1,9 @@
+{
+  "id": "db",
+  "name": "redis",
+  "subtitle": "从入门到入土",
+  "edition": "redis",
+  "accent": "#994802",
+  "order": 9,
+  "markdownFirst": true
+}
