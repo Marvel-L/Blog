@@ -4,6 +4,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import type { Node as DocumentNode } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
@@ -11,17 +12,15 @@ import {
   Bold,
   Italic,
   Underline,
+  Strikethrough,
   List,
   ListOrdered,
+  ListTodo,
   Undo2,
   Redo2,
   Highlighter,
   Eraser,
-  Heading2,
-  Heading3,
-  Pilcrow,
   MessageSquarePlus,
-  Link,
   ImagePlus,
   Code2,
 } from 'lucide-react';
@@ -62,6 +61,8 @@ const extensions = [
   TextStyle,
   Color,
   Highlight.configure({ multicolor: true }),
+  TaskList,
+  TaskItem.configure({ nested: true }),
   TableKit,
   ResumeCommentMark,
   ResumeImage,
@@ -160,6 +161,8 @@ export default function ResumeEditor({
       bold: current?.isActive('bold'),
       italic: current?.isActive('italic'),
       underline: current?.isActive('underline'),
+      strike: current?.isActive('strike'),
+      taskList: current?.isActive('taskList'),
       anchors: current ? [...commentRanges(current.state.doc).keys()] : [],
     }),
   });
@@ -315,30 +318,6 @@ export default function ResumeEditor({
           <div className="resume-toolbar" role="toolbar" aria-label="定稿格式">
             <button
               type="button"
-              aria-label="插入或修改链接"
-              title="链接（可引用 Book 和定稿）"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                const href = window.prompt(
-                  '输入链接（支持网站地址、/Blog/book/... 和当前定稿链接）；留空移除链接',
-                  editor.getAttributes('link').href ?? '',
-                );
-                if (href === null) return;
-                if (!href.trim()) {
-                  editor.chain().focus().extendMarkRange('link').unsetLink().run();
-                  return;
-                }
-                if (!safeDocumentLink(href.trim())) {
-                  onError('请输入 HTTP / HTTPS 地址或以 / 开头的站内链接。');
-                  return;
-                }
-                editor.chain().focus().extendMarkRange('link').setLink({ href: href.trim() }).run();
-              }}
-            >
-              <Link size={16} />
-            </button>
-            <button
-              type="button"
               aria-label="插入图片链接"
               title="插入图片链接"
               onMouseDown={(event) => event.preventDefault()}
@@ -368,33 +347,6 @@ export default function ResumeEditor({
               onClick={() => editor.chain().focus().toggleCodeBlock({ language: 'go' }).run()}
             >
               <Code2 size={17} />
-            </button>
-            <button
-              type="button"
-              title="正文"
-              aria-label="正文"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => editor.chain().focus().setParagraph().run()}
-            >
-              <Pilcrow size={16} />
-            </button>
-            <button
-              type="button"
-              title="章节标题"
-              aria-label="章节标题"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            >
-              <Heading2 size={18} />
-            </button>
-            <button
-              type="button"
-              title="经历标题"
-              aria-label="经历标题"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            >
-              <Heading3 size={18} />
             </button>
             <span className="resume-separator" />
             <button
@@ -426,6 +378,16 @@ export default function ResumeEditor({
             </button>
             <button
               type="button"
+              title="删除线"
+              aria-label="删除线"
+              aria-pressed={selection?.strike}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+            >
+              <Strikethrough size={16} />
+            </button>
+            <button
+              type="button"
               aria-label="无序列表"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -439,6 +401,16 @@ export default function ResumeEditor({
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
             >
               <ListOrdered size={17} />
+            </button>
+            <button
+              type="button"
+              title="任务列表"
+              aria-label="任务列表"
+              aria-pressed={selection?.taskList}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleTaskList().run()}
+            >
+              <ListTodo size={17} />
             </button>
             <span className="resume-separator" />
             {marks.map(({ action, label, className }) => (

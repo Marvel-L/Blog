@@ -38,6 +38,66 @@ async function mount(initial = '负责系统开发，系统开发') {
   return { ...rendered, editor, doc, changes, errors };
 }
 
+it('inserts task lists after ordered lists and persists checked items across source mode and reloads', async () => {
+  const { editor, doc, changes, unmount } = await mount('整理主稿');
+  const toolbar = screen.getByRole('toolbar', { name: '定稿格式' });
+  const buttons = within(toolbar).getAllByRole('button');
+  const taskButton = within(toolbar).getByRole('button', { name: '任务列表' });
+  expect(buttons[buttons.indexOf(taskButton) - 1]).toHaveAccessibleName('有序列表');
+  for (const name of ['章节标题', '经历标题', '插入或修改链接', '正文'])
+    expect(within(toolbar).queryByRole('button', { name })).not.toBeInTheDocument();
+
+  act(() => editor.commands.setTextSelection(1));
+  fireEvent.click(taskButton);
+  expect(taskButton).toHaveAttribute('aria-pressed', 'true');
+  expect(changes.mock.lastCall![0].markdown).toBe('- [ ] 整理主稿');
+  const checkbox = within(doc).getByRole('checkbox');
+  expect(checkbox).not.toBeChecked();
+  fireEvent.click(checkbox);
+  expect(checkbox).toBeChecked();
+  const saved: ResumeState = changes.mock.lastCall![0];
+  expect(saved.markdown).toBe('- [x] 整理主稿');
+  fireEvent.click(screen.getByRole('button', { name: '源码' }));
+  expect(screen.getByLabelText(/Markdown 源码/)).toHaveValue(saved.markdown);
+  fireEvent.click(screen.getByRole('button', { name: '编辑' }));
+  expect(within(doc).getByRole('checkbox')).toBeChecked();
+  unmount();
+
+  const reloaded = await mount(saved.markdown);
+  expect(within(reloaded.doc).getByRole('checkbox')).toBeChecked();
+  expect(reloaded.changes).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '预览' }));
+  fireEvent.click(within(reloaded.doc).getByRole('checkbox'));
+  expect(within(reloaded.doc).getByRole('checkbox')).toBeChecked();
+  expect(reloaded.changes).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '编辑' }));
+  act(() => reloaded.editor.commands.setTextSelection(3));
+  fireEvent.click(screen.getByRole('button', { name: '任务列表' }));
+  expect(within(reloaded.doc).queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(reloaded.changes.mock.lastCall![0].markdown).toBe('整理主稿');
+});
+
+it('toggles strikethrough after underline and preserves the selected text through Markdown and reloads', async () => {
+  const { editor, doc, changes, unmount } = await mount();
+  const buttons = within(screen.getByRole('toolbar', { name: '定稿格式' })).getAllByRole('button');
+  const strike = screen.getByRole('button', { name: '删除线' });
+  expect(buttons[buttons.indexOf(strike) - 1]).toHaveAccessibleName('下划线');
+  act(() => editor.commands.setTextSelection({ from: 3, to: 7 }));
+  fireEvent.click(strike);
+  expect(strike).toHaveAttribute('aria-pressed', 'true');
+  expect(doc.querySelector('s')).toHaveTextContent('系统开发');
+  const saved: ResumeState = changes.mock.lastCall![0];
+  expect(saved.markdown).toBe('负责~~系统开发~~，系统开发');
+  fireEvent.click(strike);
+  expect(strike).toHaveAttribute('aria-pressed', 'false');
+  expect(doc.querySelector('s')).toBeNull();
+  expect(changes.mock.lastCall![0].markdown).toBe('负责系统开发，系统开发');
+  unmount();
+  const reloaded = await mount(saved.markdown);
+  expect(reloaded.doc.querySelector('s')).toHaveTextContent('系统开发');
+  expect(reloaded.changes).not.toHaveBeenCalled();
+});
+
 it('submits anchors and metadata once, edits comments without rewriting source, locates and deletes them', async () => {
   const { editor, doc, changes, errors } = await mount();
   act(() => {

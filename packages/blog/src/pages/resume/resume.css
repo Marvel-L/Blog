@@ -704,6 +704,41 @@
 .resume-document li :is(ul, ol) {
   margin: 5px 0;
 }
+.resume-document ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.resume-document li[data-checked] {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.resume-document li[data-checked] > label {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-top: calc(3px + (1lh - 16px) / 2);
+}
+.resume-document li[data-checked] > label input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cv-accent, #49654f);
+  cursor: pointer;
+}
+.resume-document[contenteditable='false'] li[data-checked] > label input {
+  cursor: default;
+}
+.resume-document li[data-checked] > div {
+  flex: 1;
+  min-width: 0;
+}
+.resume-document li[data-checked] > div > p:first-child {
+  margin-top: 3px;
+}
+.resume-document :is(s, del) {
+  text-decoration: line-through;
+}
 .resume-document blockquote {
   color: var(--cv-muted);
   border-left: 2px solid var(--cv-line);

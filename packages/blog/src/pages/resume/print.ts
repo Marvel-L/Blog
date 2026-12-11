@@ -86,6 +86,12 @@ export function printDocument(doc: DraftDocument, onError: (message: string) => 
       .resume-document :is(ul,ol) { padding-left:1.5em; margin:.6em 0 1em; }
       .resume-document ul { list-style:disc; } .resume-document ol { list-style:decimal; }
       .resume-document li { margin:.2em 0; }
+      .resume-document ul[data-type="taskList"] { list-style:none; padding-left:0; }
+      .resume-document li[data-type="taskItem"] { display:flex; align-items:flex-start; gap:9px; }
+      .resume-document li[data-type="taskItem"] > label { flex:0 0 auto; margin-top:.3em; }
+      .resume-document li[data-type="taskItem"] > div { flex:1; min-width:0; }
+      .resume-document li[data-type="taskItem"] > div > p:first-child { margin-top:0; }
+      .resume-document li[data-type="taskItem"] input { print-color-adjust:exact; }
       .resume-document :is(code,pre) { font-family:${styled ? "'Resume Mono'," : 'ui-monospace, "SFMono-Regular", Menlo, Consolas,'}
         "Resume Print CJK", "PingFang SC", "Microsoft YaHei", monospace; white-space:pre-wrap; }
       .resume-document img { display:block; max-width:100%; height:auto; margin:1em auto; break-inside:avoid; }

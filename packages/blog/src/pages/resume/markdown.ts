@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import { marked, Renderer } from 'marked';
+import { marked, Renderer, type Tokens } from 'marked';
 import TurndownService from 'turndown';
 import { COMMENT_ATTR, commentIds } from './model';
 import { CODE_META_ATTR, codeLanguage, codeMeta, parseCodeInfo } from './code';
@@ -43,6 +43,8 @@ export function cleanResumeHtml(html: string, keepComments = true): string {
       'ul',
       'ol',
       'li',
+      'label',
+      'input',
       'a',
       'pre',
       'code',
@@ -70,10 +72,34 @@ export function cleanResumeHtml(html: string, keepComments = true): string {
       COMMENT_ATTR,
       'class',
       CODE_META_ATTR,
+      'data-type',
+      'data-checked',
+      'type',
+      'checked',
+      'disabled',
     ],
     ALLOW_DATA_ATTR: false,
   });
   const doc = new DOMParser().parseFromString(clean, 'text/html');
+  for (const node of doc.body.querySelectorAll('[data-type]')) {
+    const type = node.getAttribute('data-type');
+    if (!(node.tagName === 'UL' && type === 'taskList') && !(node.tagName === 'LI' && type === 'taskItem'))
+      node.removeAttribute('data-type');
+  }
+  for (const node of doc.body.querySelectorAll('[data-checked]')) {
+    if (node.matches('li[data-type="taskItem"]'))
+      node.setAttribute('data-checked', String(node.getAttribute('data-checked') === 'true'));
+    else node.removeAttribute('data-checked');
+  }
+  for (const input of doc.body.querySelectorAll('input')) {
+    const item = input.closest('li[data-type="taskItem"]');
+    if (input.type !== 'checkbox' || !item) input.remove();
+    else {
+      input.checked = item.getAttribute('data-checked') === 'true';
+      input.toggleAttribute('checked', input.checked);
+      input.setAttribute('disabled', '');
+    }
+  }
   for (const node of doc.body.querySelectorAll('[class]')) {
     const language =
       node.tagName === 'CODE' && node.parentElement?.tagName === 'PRE'
@@ -123,6 +149,34 @@ export function markdownToHtml(markdown: string): string {
   const escape = (text: string) =>
     text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const renderer = new Renderer();
+  // Turndown trims the space after an empty checkbox. Recognize that form too,
+  // so a newly inserted blank task remains a task after saving and reloading.
+  const isTaskItem = (item: Tokens.ListItem) => item.task || /^\[[ xX]\]$/.test(item.text);
+  const renderList = renderer.list.bind(renderer);
+  const renderListItem = renderer.listitem.bind(renderer);
+  renderer.listitem = (item) => {
+    if (!isTaskItem(item)) return renderListItem(item);
+    const checked = Boolean(item.checked || /^\[[xX]\]$/.test(item.text));
+    const content = item.task ? renderListItem({ ...item, task: false }).replace(/^<li>|<\/li>\n$/g, '') : '';
+    return `<li data-type="taskItem" data-checked="${checked}"><label><input type="checkbox"${checked ? ' checked' : ''} disabled><span></span></label><div>${content}</div></li>\n`;
+  };
+  renderer.list = (list) => {
+    if (list.ordered || !list.items.some(isTaskItem)) return renderList(list);
+    // Keep ordinary bullets and task items in separate lists so visual editing
+    // preserves both node types, including when they share a Markdown list.
+    let html = '';
+    let task: boolean | undefined;
+    for (const item of list.items) {
+      const nextTask = isTaskItem(item);
+      if (task !== nextTask) {
+        if (task !== undefined) html += '</ul>\n';
+        task = nextTask;
+        html += `<ul${task ? ' data-type="taskList"' : ''}>\n`;
+      }
+      html += renderer.listitem(item);
+    }
+    return `${html}</ul>\n`;
+  };
   renderer.code = ({ text, lang }) => {
     const { language, meta } = parseCodeInfo(lang ?? '');
     return `<pre${meta ? ` ${CODE_META_ATTR}="${escape(meta)}"` : ''}><code${language ? ` class="language-${language}"` : ''}>${escape(text)}</code></pre>\n`;
@@ -155,6 +209,14 @@ export function htmlToMarkdown(html: string): string {
         : (node as HTMLElement & { isBlock: boolean }).isBlock
           ? '\n\n'
           : '',
+  });
+  converter.addRule('resumeTaskItem', {
+    filter: (node) => node.nodeName === 'LI' && (node as HTMLElement).getAttribute('data-type') === 'taskItem',
+    replacement: (content, node) => {
+      const checked = (node as HTMLElement).getAttribute('data-checked') === 'true';
+      const text = content.replace(/^\n+|\n+$/g, '').replace(/\n/g, '\n    ');
+      return `- [${checked ? 'x' : ' '}] ${text}${node.nextSibling ? '\n' : ''}`;
+    },
   });
   converter.addRule('resumeCode', {
     filter: 'pre',

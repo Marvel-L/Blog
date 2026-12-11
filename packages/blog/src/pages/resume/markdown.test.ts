@@ -3,12 +3,79 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { cleanResumeHtml, htmlToMarkdown, markdownToHtml, RED, GREEN } from './markdown';
 import { validResumeState, validateResume } from './model';
 import { ResumeImage } from './image';
 
 describe('resume Markdown document conversion', () => {
+  it.each(['- [ ]', '- [x]'])('preserves an empty task after saving and reloading: %s', (input) => {
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ trailingNode: false }), TaskList, TaskItem],
+      content: markdownToHtml(input),
+    });
+    try {
+      expect(editor.state.doc.firstChild?.type.name).toBe('taskList');
+      expect(editor.state.doc.firstChild?.firstChild?.attrs.checked).toBe(input === '- [x]');
+      const before = editor.getJSON();
+      const exported = htmlToMarkdown(editor.getHTML());
+      expect(exported).toBe(input);
+      editor.commands.setContent(markdownToHtml(exported));
+      expect(editor.getJSON()).toEqual(before);
+    } finally {
+      editor.destroy();
+    }
+  });
+  it('round trips nested tasks, checked state, multiline content and inline formatting through visual editing', () => {
+    const input =
+      '- [ ] **整理主稿**\n\n    补充说明\n\n    - [x] ~~旧方案~~\n    - [ ] [来源](/Blog/book)\n\n- [x] 已确认';
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ trailingNode: false }), TaskList, TaskItem.configure({ nested: true })],
+      content: markdownToHtml(input),
+    });
+    try {
+      const before = editor.getJSON();
+      const exported = htmlToMarkdown(editor.getHTML());
+      expect(exported).toContain('- [ ] **整理主稿**');
+      expect(exported).toContain('- [x] ~~旧方案~~');
+      expect(exported).toContain('- [ ] [来源](/Blog/book)');
+      expect(exported).toContain('补充说明');
+      editor.commands.setContent(markdownToHtml(exported));
+      expect(editor.getJSON()).toEqual(before);
+    } finally {
+      editor.destroy();
+    }
+  });
+  it('preserves ordinary bullets mixed with tasks and filters non-checkbox form inputs', () => {
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ trailingNode: false }), TaskList, TaskItem.configure({ nested: true })],
+      content: markdownToHtml('- 普通条目\n- [x] 已完成\n- 另一个条目\n- [ ] 待完成'),
+    });
+    try {
+      expect(editor.state.doc.content.content.map((node) => node.type.name)).toEqual([
+        'bulletList',
+        'taskList',
+        'bulletList',
+        'taskList',
+      ]);
+      const before = editor.getJSON();
+      const exported = htmlToMarkdown(editor.getHTML());
+      editor.commands.setContent(markdownToHtml(exported));
+      expect(editor.getJSON()).toEqual(before);
+      const clean = cleanResumeHtml(
+        '<input type="text" value="隐藏字段"><input type="checkbox"><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" onclick="alert(1)"></label><div><p>已完成</p></div></li></ul><p data-type="taskItem" data-checked="true">正文</p>',
+      );
+      const doc = new DOMParser().parseFromString(clean, 'text/html');
+      expect(doc.querySelectorAll('input')).toHaveLength(1);
+      expect(doc.querySelector('input')?.hasAttribute('checked')).toBe(true);
+      expect(doc.querySelector('input')?.hasAttribute('disabled')).toBe(true);
+      expect(clean).not.toContain('onclick');
+      expect(doc.querySelector('p[data-type], p[data-checked]')).toBeNull();
+    } finally {
+      editor.destroy();
+    }
+  });
   it('preserves diagram images and Book/document links through visual editing and filters unsafe images', () => {
     const editor = new Editor({
       extensions: [
