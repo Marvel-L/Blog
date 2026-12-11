@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730" role="img" aria-labelledby="title description">
+<title id="title">HTTPS：在 TLS 握手中协商 HTTP 版本</title>
+<desc id="description">ALPN 是 TLS 扩展；HTTP/2 规范也允许显式配置的明文连接。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="730" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">HTTPS：在 TLS 握手中协商 HTTP 版本</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">ALPN 是 TLS 扩展；HTTP/2 规范也允许显式配置的明文连接。</text>
+<rect x="60" y="120" width="200" height="64" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="160.0" y="159.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">客户端</text>
+<rect x="860" y="120" width="200" height="64" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="960.0" y="159.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">服务端</text>
+<path d="M160 184 L160 536" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M960 184 L960 536" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="560" y="218" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">TLS：客户端提供 ALPN 列表 h2、http/1.1</text>
+<path d="M160 238 L960 238" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="300" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">TLS：服务端选择双方支持的协议，例如 h2</text>
+<path d="M960 320 L160 320" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="382" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">TLS 握手完成 → 双方发送 HTTP/2 前言与 SETTINGS</text>
+<path d="M160 402 L960 402" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M960 420 L160 420" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="472" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">通过加密连接交换 HTTP/2 的 HEADERS / DATA 帧</text>
+<path d="M160 492 L960 492" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M960 510 L160 510" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="48" y="578" width="490" height="102" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="293.0" y="621.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Go 客户端看 resp.Proto</text>
+<text x="293.0" y="650.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">TLS 场景再看 NegotiatedProtocol</text>
+<rect x="582" y="578" width="490" height="102" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="827.0" y="621.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Go 服务端看入站 r.Proto</text>
+<text x="827.0" y="650.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">网关与后端可以使用另一版本</text>
+</svg>

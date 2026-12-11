@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title description">
+<title id="title">HTTP/2 仍受 TCP 有序交付约束</title>
+<desc id="description">同一接收方向示意；字节段可能包含一个或多个 Stream 的帧数据。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="630" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">HTTP/2 仍受 TCP 有序交付约束</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">同一接收方向示意；字节段可能包含一个或多个 Stream 的帧数据。</text>
+<text x="48" y="138" font-size="22" text-anchor="start" fill="#22334a" font-weight="600">TCP 字节流：按序交付给上层</text>
+<rect x="48" y="176" width="238" height="98" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="167.0" y="217.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">字节段 ①</text>
+<text x="167.0" y="246.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">已交付</text>
+<rect x="310" y="176" width="238" height="98" rx="12" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="429.0" y="217.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">字节段 ②</text>
+<text x="429.0" y="246.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">丢失，等待重传</text>
+<rect x="572" y="176" width="238" height="98" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="691.0" y="217.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">字节段 ③</text>
+<text x="691.0" y="246.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">已到达，暂存</text>
+<rect x="834" y="176" width="238" height="98" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="953.0" y="217.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">字节段 ④</text>
+<text x="953.0" y="246.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">已到达，暂存</text>
+<path d="M286 225 L310 225" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M548 225 L572 225" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M810 225 L834 225" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M429 274 L429 310 L560 310 L560 334" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="235" y="334" width="650" height="84" rx="12" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="368.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">TCP 缺口未补齐</text>
+<text x="560.0" y="398.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">后续字节不能继续交给 HTTP/2 层</text>
+<rect x="48" y="494" width="440" height="76" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="268.0" y="539.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">Stream 1 可能等待后续数据</text>
+<rect x="632" y="494" width="440" height="76" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="852.0" y="539.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">Stream 3 也可能等待后续数据</text>
+<path d="M390 418 L390 456 L268 456 L268 494" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M730 418 L730 456 L852 456 L852 494" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+</svg>

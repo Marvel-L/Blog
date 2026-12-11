@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title description">
+<title id="title">HTTP/2：保留语义，改进连接上的传输</title>
+<desc id="description">核心机制是分帧、多路复用与头部压缩；其余能力需要结合实现和配置。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="580" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">HTTP/2：保留语义，改进连接上的传输</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">核心机制是分帧、多路复用与头部压缩；其余能力需要结合实现和配置。</text>
+<rect x="48" y="128" width="328" height="126" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="212.0" y="183.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">二进制分帧</text>
+<text x="212.0" y="212.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">明确边界与 Stream 归属</text>
+<rect x="396" y="128" width="328" height="126" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="183.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Stream 多路复用</text>
+<text x="560.0" y="212.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">多个响应可交错传输</text>
+<rect x="744" y="128" width="328" height="126" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="908.0" y="183.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">HPACK 压缩头部</text>
+<text x="908.0" y="212.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">减少重复字段的传输</text>
+<rect x="48" y="290" width="328" height="126" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="212.0" y="345.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">两级流控 / 控制帧</text>
+<text x="212.0" y="374.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">管理共享连接与 Stream</text>
+<rect x="396" y="290" width="328" height="126" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="345.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Server Push</text>
+<text x="560.0" y="374.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">规范有能力，浏览器已退出</text>
+<rect x="744" y="290" width="328" height="126" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="908.0" y="345.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">HTTPS + ALPN</text>
+<text x="908.0" y="374.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">浏览器常用，规范不强制</text>
+<rect x="48" y="466" width="1024" height="72" rx="12" fill="#f7f8fa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="509.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">方法、URL、状态码、缓存等核心 HTTP 语义继续保留</text>
+</svg>

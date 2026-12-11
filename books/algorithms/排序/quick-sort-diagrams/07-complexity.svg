@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="690" viewBox="0 0 1280 690" role="img" aria-labelledby="title description">
+<title id="title">一次分区 O(n)，整体取决于递归形态</title>
+<desc id="description">理论递归形态示意，n 表示当前区间长度；不是上面 8 个元素主例的实测时间。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1280" height="690" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">一次分区 O(n)，整体取决于递归形态</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">理论递归形态示意，n 表示当前区间长度；不是上面 8 个元素主例的实测时间。</text>
+<rect x="40" y="116" width="580" height="496" rx="10" fill="#f7f8fa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="330" y="154" font-size="22" text-anchor="middle" fill="#22334a" font-weight="600">均衡：大致对半分</text>
+<rect x="660" y="116" width="580" height="496" rx="10" fill="#f7f8fa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="950" y="154" font-size="22" text-anchor="middle" fill="#22334a" font-weight="600">最坏：反复分成 1 和 n-1</text>
+<rect x="255" y="180" width="150" height="60" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="330.0" y="217.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">n</text>
+<rect x="98" y="294" width="180" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="188.0" y="331.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">n / 2</text>
+<path d="M330 240 L188 294" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="392" y="294" width="180" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="482.0" y="331.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">n / 2</text>
+<path d="M330 240 L482 294" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="66" y="408" width="118" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="125.0" y="444.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">n / 4</text>
+<rect x="204" y="408" width="118" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="263.0" y="444.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">n / 4</text>
+<rect x="342" y="408" width="118" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="401.0" y="444.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">n / 4</text>
+<rect x="480" y="408" width="118" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="539.0" y="444.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">n / 4</text>
+<path d="M188 354 L125 408" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M188 354 L263 408" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M482 354 L401 408" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M482 354 L539 408" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="78" y="530" width="504" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="330.0" y="566.0" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">每层总 O(n)，约 log n 层</text>
+<text x="330" y="652" font-size="20" text-anchor="middle" fill="#22334a" font-weight="600">T(n) ≈ 2T(n/2) + O(n) → O(n log n)</text>
+<rect x="855" y="180" width="190" height="60" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="950.0" y="217.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">n</text>
+<rect x="700" y="286" width="96" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="748.0" y="323.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">1</text>
+<rect x="855" y="286" width="190" height="60" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="950.0" y="323.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">n - 1</text>
+<path d="M950 240 L748 286" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M950 240 L950 286" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="700" y="392" width="96" height="60" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="748.0" y="429.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">1</text>
+<rect x="855" y="392" width="190" height="60" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="950.0" y="429.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">n - 2</text>
+<path d="M950 346 L748 392" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M950 346 L950 392" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M950 452 L950 480" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="950" y="511" font-size="28" text-anchor="middle" fill="#22334a" font-weight="400">…</text>
+<rect x="698" y="530" width="504" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="950.0" y="566.0" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">工作量 n + (n-1) + … + 2</text>
+<text x="950" y="652" font-size="20" text-anchor="middle" fill="#22334a" font-weight="600">T(n) ≈ T(n-1) + O(n) → O(n²)</text>
+</svg>

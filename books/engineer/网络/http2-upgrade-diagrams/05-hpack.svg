@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="670" viewBox="0 0 1120 670" role="img" aria-labelledby="title description">
+<title id="title">HPACK：复用同一连接方向的头部上下文</title>
+<desc id="description">示例字段 x-client: interview-demo；是否加入动态表由编码策略决定。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="670" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">HPACK：复用同一连接方向的头部上下文</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">示例字段 x-client: interview-demo；是否加入动态表由编码策略决定。</text>
+<rect x="48" y="126" width="300" height="90" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="198.0" y="163.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">第一次发送该字段</text>
+<text x="198.0" y="192.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">字面量 + 加入动态表</text>
+<rect x="410" y="126" width="300" height="90" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="163.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">后续发送相同字段</text>
+<text x="560.0" y="192.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">可引用动态表索引</text>
+<rect x="772" y="126" width="300" height="90" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="922.0" y="163.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">接收端解码</text>
+<text x="922.0" y="192.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">还原为正常 Header</text>
+<path d="M348 171 L410 171" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M710 171 L772 171" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="48" y="276" width="1024" height="164" rx="12" fill="#f7f8fa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="72" y="310" font-size="21" text-anchor="start" fill="#22334a" font-weight="600">编码与解码双方保持一致的上下文</text>
+<rect x="72" y="338" width="300" height="72" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="222.0" y="366.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">静态表</text>
+<text x="222.0" y="394.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">常见字段的预定义条目</text>
+<rect x="410" y="338" width="300" height="72" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="560.0" y="366.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">动态表</text>
+<text x="560.0" y="394.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">当前连接方向可复用条目</text>
+<rect x="748" y="338" width="300" height="72" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="898.0" y="366.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">Huffman（可选）</text>
+<text x="898.0" y="394.65" font-size="19" text-anchor="middle" fill="#22334a" font-weight="400">编码字符串字面量</text>
+<rect x="48" y="488" width="490" height="84" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="293.0" y="522.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">请求方向、响应方向独立</text>
+<text x="293.0" y="551.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">新连接需要建立自己的上下文</text>
+<rect x="582" y="488" width="490" height="84" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="827.0" y="522.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">HPACK 只处理头部</text>
+<text x="827.0" y="551.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">正文压缩使用 gzip / br 等机制</text>
+<text x="560" y="623" font-size="20" text-anchor="middle" fill="#58677a" font-weight="400">动态表有容量与淘汰；压缩不是加密，也不保证固定压缩比例。</text>
+</svg>

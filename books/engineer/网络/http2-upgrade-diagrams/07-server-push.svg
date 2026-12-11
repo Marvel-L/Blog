@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="690" viewBox="0 0 1120 690" role="img" aria-labelledby="title description">
+<title id="title">Server Push：提前发送预计需要的资源</title>
+<desc id="description">协议机制示意；不能当成目前主流浏览器中默认可用的性能优化。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="690" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">Server Push：提前发送预计需要的资源</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">协议机制示意；不能当成目前主流浏览器中默认可用的性能优化。</text>
+<rect x="60" y="120" width="200" height="64" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="160.0" y="159.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">客户端</text>
+<rect x="860" y="120" width="200" height="64" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="960.0" y="159.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">服务端</text>
+<path d="M160 184 L160 510" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M960 184 L960 510" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<text x="560" y="216" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">请求页面 /index.html · Stream 1</text>
+<path d="M160 236 L960 236" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="294" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">PUSH_PROMISE：预告 /app.css · 新 Stream 2</text>
+<path d="M960 314 L160 314" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="372" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">HEADERS + DATA：发送 /app.css · Stream 2</text>
+<path d="M960 392 L160 392" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="450" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">HEADERS + DATA：返回页面 · Stream 1</text>
+<path d="M960 470 L160 470" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="48" y="552" width="490" height="90" rx="12" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="293.0" y="589.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Chrome 106 起默认停用</text>
+<text x="293.0" y="618.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">需确认客户端、服务端支持</text>
+<rect x="582" y="552" width="490" height="90" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="827.0" y="589.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">当前常见：preload / 103 提示</text>
+<text x="827.0" y="618.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">提示客户端提前发起资源请求</text>
+</svg>

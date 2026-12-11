@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img" aria-labelledby="title description">
+<title id="title">HTTP/1.1 的六项主要变化</title>
+<desc id="description">总体方向：复用连接、明确请求目标、完善传输与缓存语义。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1000" height="540" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">HTTP/1.1 的六项主要变化</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">总体方向：复用连接、明确请求目标、完善传输与缓存语义。</text>
+<rect x="48" y="130" width="280" height="118" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="188.0" y="181.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">默认持久连接</text>
+<text x="188.0" y="210.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">减少重复建连</text>
+<rect x="360" y="130" width="280" height="118" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="500.0" y="181.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">Host 必需</text>
+<text x="500.0" y="210.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">明确请求的主机</text>
+<rect x="672" y="130" width="280" height="118" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="812.0" y="181.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">分块传输</text>
+<text x="812.0" y="210.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">未知长度也可分段发送</text>
+<rect x="48" y="290" width="280" height="118" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="188.0" y="341.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">缓存与校验</text>
+<text x="188.0" y="370.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">控制新鲜度与重新验证</text>
+<rect x="360" y="290" width="280" height="118" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="500.0" y="341.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">更细状态语义</text>
+<text x="500.0" y="370.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">描述更多错误场景</text>
+<rect x="672" y="290" width="280" height="118" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="812.0" y="341.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">管线化</text>
+<text x="812.0" y="370.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">允许连续发起请求</text>
+<text x="48" y="480" font-size="19" text-anchor="start" fill="#58677a" font-weight="400">HTTP/1.0 已有 Header、状态码和 Content-Length；不要把它们误写成 1.1 才有。</text>
+</svg>

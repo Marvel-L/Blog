@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" role="img" aria-labelledby="title description">
+<title id="title">DATA 发送：两级窗口都要有额度</title>
+<desc id="description">流控保护接收容量；WINDOW_UPDATE 不是业务处理成功或落库确认。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="720" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">DATA 发送：两级窗口都要有额度</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">流控保护接收容量；WINDOW_UPDATE 不是业务处理成功或落库确认。</text>
+<rect x="48" y="128" width="180" height="84" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="138.0" y="177.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">待发送 DATA</text>
+<rect x="312" y="128" width="250" height="84" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="437.0" y="162.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">Stream 窗口</text>
+<text x="437.0" y="192.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">还有额度？</text>
+<rect x="646" y="128" width="250" height="84" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="771.0" y="162.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">连接窗口</text>
+<text x="771.0" y="192.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">还有额度？</text>
+<path d="M228 170 L312 170" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M562 170 L646 170" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="604" y="152" font-size="19" text-anchor="middle" fill="#58677a" font-weight="400">有</text>
+<rect x="646" y="282" width="250" height="76" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="771.0" y="327.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">发送 DATA</text>
+<path d="M771 212 L771 282" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="791" y="250" font-size="19" text-anchor="start" fill="#58677a" font-weight="400">有</text>
+<rect x="312" y="282" width="250" height="76" rx="12" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="437.0" y="326.3" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">等待 WINDOW_UPDATE</text>
+<path d="M437 212 L437 282" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="457" y="250" font-size="19" text-anchor="start" fill="#58677a" font-weight="400">无</text>
+<path d="M646 194 L606 194 L606 320 L562 320" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="626" y="250" font-size="19" text-anchor="start" fill="#58677a" font-weight="400">无</text>
+<rect x="646" y="436" width="250" height="84" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="771.0" y="470.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">接收端处理数据</text>
+<text x="771.0" y="500.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">释放可接收容量</text>
+<path d="M771 358 L771 436" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M646 478 L437 478 L437 358" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="550" y="457" font-size="18" text-anchor="middle" fill="#58677a" font-weight="400">增加窗口</text>
+<path d="M312 320 L266 320 L266 244 L344 244 L344 212" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="6 5"/>
+<text x="69" y="288" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">更新后重试</text>
+<rect x="48" y="586" width="490" height="90" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="293.0" y="623.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">某个 Stream 窗口为零</text>
+<text x="293.0" y="652.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">限制该 Stream 的 DATA</text>
+<rect x="582" y="586" width="490" height="90" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="827.0" y="623.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">连接窗口为零</text>
+<text x="827.0" y="652.5" font-size="20" text-anchor="middle" fill="#22334a" font-weight="400">限制该方向所有 Stream 的 DATA</text>
+</svg>

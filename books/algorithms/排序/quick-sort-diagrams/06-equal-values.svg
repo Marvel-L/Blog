@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="0 0 1120 740" role="img" aria-labelledby="title description">
+<title id="title">全相等数组：值不变，指针仍在推进</title>
+<desc id="description">x=2；严格比较使扫描停在等于 x 的元素，每轮先移动保证不会停在原地。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1120" height="740" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">全相等数组：值不变，指针仍在推进</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">x=2；严格比较使扫描停在等于 x 的元素，每轮先移动保证不会停在原地。</text>
+<text x="48" y="124" font-size="20" text-anchor="start" fill="#22334a" font-weight="600">① i=0，j=3：交换两个 2，指针位置留给下一轮继续前进</text>
+<text x="401.0" y="154" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">0</text>
+<rect x="365" y="166" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="401.0" y="203.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="485.0" y="154" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">1</text>
+<rect x="449" y="166" width="72" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="485.0" y="203.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="569.0" y="154" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">2</text>
+<rect x="533" y="166" width="72" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="569.0" y="203.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="653.0" y="154" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">3</text>
+<rect x="617" y="166" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="653.0" y="203.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<path d="M401.0 246 L401.0 225" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="401.0" y="271" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">i=0</text>
+<path d="M653.0 246 L653.0 225" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="653.0" y="271" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">j=3</text>
+<text x="48" y="312" font-size="20" text-anchor="start" fill="#22334a" font-weight="600">② i=1，j=2：再交换两个 2，数组值仍然没有变化</text>
+<text x="401.0" y="342" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">0</text>
+<rect x="365" y="354" width="72" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="401.0" y="391.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="485.0" y="342" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">1</text>
+<rect x="449" y="354" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="485.0" y="391.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="569.0" y="342" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">2</text>
+<rect x="533" y="354" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="569.0" y="391.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="653.0" y="342" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">3</text>
+<rect x="617" y="354" width="72" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="653.0" y="391.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<path d="M485.0 434 L485.0 413" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="485.0" y="459" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">i=1</text>
+<path d="M569.0 434 L569.0 413" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="569.0" y="459" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">j=2</text>
+<text x="48" y="500" font-size="20" text-anchor="start" fill="#22334a" font-weight="600">③ i=2 &gt; j=1：结束，分成两个长度为 2 的区间</text>
+<text x="401.0" y="530" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">0</text>
+<rect x="365" y="542" width="72" height="58" rx="10" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="401.0" y="579.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="485.0" y="530" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">1</text>
+<rect x="449" y="542" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="485.0" y="579.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="569.0" y="530" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">2</text>
+<rect x="533" y="542" width="72" height="58" rx="10" fill="#fff1f2" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="569.0" y="579.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<text x="653.0" y="530" font-size="16" text-anchor="middle" fill="#58677a" font-weight="400">3</text>
+<rect x="617" y="542" width="72" height="58" rx="10" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="653.0" y="579.05" font-size="23" text-anchor="middle" fill="#22334a" font-weight="400">2</text>
+<path d="M527.0 538 L527.0 609" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M569.0 622 L569.0 601" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="569.0" y="647" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">i=2</text>
+<path d="M485.0 622 L485.0 601" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="485.0" y="647" font-size="18" text-anchor="middle" fill="#22334a" font-weight="400">j=1</text>
+<text x="560" y="704" font-size="20" text-anchor="middle" fill="#58677a" font-weight="400">比较使用 &lt; 和 &gt;；不要直接改成 &lt;= / &gt;=，也不要去掉每轮的 i++ / j--。</text>
+</svg>

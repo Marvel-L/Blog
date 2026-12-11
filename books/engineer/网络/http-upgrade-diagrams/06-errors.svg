@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610" role="img" aria-labelledby="title description">
+<title id="title">错误响应与连接关闭是两个判断</title>
+<desc id="description">HTTP/1.0 已能返回 404、500 和错误说明。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L7 4 L1 7 Z" fill="#8b9bae"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.code{font-family:"SFMono-Regular",Menlo,monospace}</style>
+<rect width="1000" height="610" fill="#ffffff"/>
+<text x="40" y="50" font-size="28" text-anchor="start" fill="#22334a" font-weight="600">错误响应与连接关闭是两个判断</text>
+<text x="40" y="84" font-size="18" text-anchor="start" fill="#58677a" font-weight="400">HTTP/1.0 已能返回 404、500 和错误说明。</text>
+<rect x="330" y="122" width="340" height="68" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="500.0" y="163.7" font-size="22" text-anchor="middle" fill="#22334a" font-weight="400">资源不存在</text>
+<rect x="300" y="244" width="400" height="90" rx="12" fill="#f3effa" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="500.0" y="281.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">返回 404 + 错误说明</text>
+<text x="500.0" y="311.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">两版协议都能表达</text>
+<path d="M500 190 L500 244" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="285" y="388" width="430" height="68" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="500.0" y="429.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">再按连接策略与报文状态决定</text>
+<path d="M500 334 L500 388" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="48" y="512" width="390" height="68" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="243.0" y="553.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">HTTP/1.0 默认通常关闭</text>
+<rect x="562" y="512" width="390" height="68" rx="12" fill="#eef6ff" stroke="#8b9bae" stroke-width="1.5"/>
+<text x="757.0" y="553.35" font-size="21" text-anchor="middle" fill="#22334a" font-weight="400">HTTP/1.1 符合条件可继续复用</text>
+<path d="M380 456 L243 512" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M620 456 L757 512" fill="none" stroke="#8b9bae" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+</svg>
