@@ -103,8 +103,9 @@ afterEach(() => {
 });
 const mount = async () => {
   const view = render(<Planner />);
-  // 等待 ready 后触发的 lazy import 和异步 mock，再由 act 提交 Suspense 更新。
+  // 显式等待异步 mock 工厂，避免冷启动时仅等待已触发的动态导入而漏掉 mock。
   await act(async () => {
+    await import('./planner/PlannerSync');
     await vi.dynamicImportSettled();
   });
   await screen.findByRole('button', { name: '测试连接' });
