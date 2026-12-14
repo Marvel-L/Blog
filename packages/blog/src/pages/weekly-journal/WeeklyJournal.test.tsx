@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import WeeklyJournal from './WeeklyJournal';
+import WeeklyJournal, { JOURNAL_VIEW_KEY } from './WeeklyJournal';
 import { emptyWeek, type WeeklyState } from './weekly-model';
 
 const owner = { id: 'alice', login: 'alice', name: 'Alice' };
@@ -17,7 +17,8 @@ const json = (body: unknown, status = 200) =>
 function Location() {
   return <output data-testid="location">{useLocation().search}</output>;
 }
-function mount(query = '') {
+function mount(query = '', display: 'day' | 'week' | null = 'week') {
+  if (display) localStorage.setItem(JOURNAL_VIEW_KEY, display);
   return render(
     <MemoryRouter initialEntries={[`/weekly-journal${query}`]}>
       <WeeklyJournal />
@@ -56,7 +57,7 @@ describe('周记页面', () => {
     expect(html).not.toContain('2026-11-12');
     expect(fetch).not.toHaveBeenCalled();
     mount();
-    expect(await screen.findByRole('heading', { name: '登录后，记录自己的这一周' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '登录后，记录自己的每一天' })).toBeInTheDocument();
     expect(screen.queryByLabelText('选择一周')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '使用 GitHub 登录' })).toHaveAttribute(
       'href',
@@ -186,7 +187,7 @@ describe('周记页面', () => {
     await waitFor(() => expect(finish).toBeTypeOf('function'), { timeout: 3000 });
     loggedIn = false;
     act(() => window.dispatchEvent(new Event('dblog-account-change')));
-    await screen.findByRole('heading', { name: '登录后，记录自己的这一周' });
+    await screen.findByRole('heading', { name: '登录后，记录自己的每一天' });
     await act(async () => finish(json(response('2026-11-09', saved, 2))));
     expect(screen.queryByText('私密周二')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('私密草稿')).not.toBeInTheDocument();
@@ -305,5 +306,111 @@ describe('周记页面', () => {
     await waitFor(() => expect(saved.days[0].content).toContain('周一自动保存'), { timeout: 3000 });
     fireEvent.click(screen.getByRole('listitem', { name: '周一记录' }));
     expect(screen.getByRole('textbox', { name: '周一记录内容' })).toHaveTextContent('周一自动保存');
+  });
+
+  it('首次进入仅显示服务器当天的一页并直接编辑，展示范围可切换并记住选择', async () => {
+    const rendered = mount('', null);
+    const today = await screen.findByRole('textbox', { name: '周四记录内容' });
+    expect(today).toHaveAttribute('contenteditable', 'true');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-11-12');
+    expect(screen.getByRole('button', { name: '当天' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: '说说列表' })).toHaveAttribute('href', '/shuoshuo');
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '一周' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    expect(localStorage.getItem(JOURNAL_VIEW_KEY)).toBe('week');
+    rendered.unmount();
+    const restored = mount('', null);
+    await ready();
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    fireEvent.click(screen.getByRole('button', { name: '当天' }));
+    expect(await screen.findByRole('textbox', { name: '周四记录内容' })).toBeInTheDocument();
+    expect(localStorage.getItem(JOURNAL_VIEW_KEY)).toBe('day');
+    restored.unmount();
+    mount('', null);
+    await screen.findByRole('textbox', { name: '周四记录内容' });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('单日切换先保存输入，同周不重新读取整周，刷新恢复所选日期与内容', async () => {
+    let saved = emptyWeek('2026-11-09');
+    let revision = 0;
+    vi.mocked(fetch).mockImplementation(async (_, init) => {
+      if (init?.method === 'PUT') {
+        saved = JSON.parse(String(init.body)).state;
+        revision++;
+      }
+      return json(response('2026-11-09', saved, revision));
+    });
+    const rendered = mount('?week=2026-11-09', 'day');
+    await screen.findByRole('textbox', { name: '周四记录内容' });
+    fireEvent.click(screen.getByRole('button', { name: 'Markdown' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '周四记录内容' }), {
+      target: { value: '今天只写这一页' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '前一天' }));
+    await screen.findByRole('textbox', { name: '周三记录内容' });
+    expect(saved.days[3].content).toBe('今天只写这一页');
+    expect(screen.getByTestId('location')).toHaveTextContent('date=2026-11-11');
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method !== 'PUT')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '回到今天' }));
+    await screen.findByRole('textbox', { name: '周四记录内容' });
+    rendered.unmount();
+    mount('?week=2026-11-09&date=2026-11-12', null);
+    expect(await screen.findByRole('textbox', { name: '周四记录内容' })).toHaveTextContent('今天只写这一页');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('单页日期可跨年跨周，切换一周再回单日保留选择，历史周不会显示空白页', async () => {
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      const week = new URL(String(url), 'http://localhost').searchParams.get('week') || '2026-11-09';
+      return json(response(week));
+    });
+    mount('', 'day');
+    await screen.findByRole('textbox', { name: '周四记录内容' });
+    fireEvent.change(screen.getByLabelText('选择日期'), { target: { value: '2026-01-04' } });
+    await screen.findByRole('textbox', { name: '周日记录内容' });
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-01-04');
+    expect(screen.getByTestId('location')).toHaveTextContent('week=2025-12-29');
+    fireEvent.click(screen.getByRole('button', { name: '一周' }));
+    expect(screen.getByText('2025-12-29 — 2026-01-04')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '当天' }));
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-01-04');
+    fireEvent.click(screen.getByRole('button', { name: '后一天' }));
+    await screen.findByRole('textbox', { name: '周一记录内容' });
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-01-05');
+    fireEvent.click(screen.getByRole('button', { name: '一周' }));
+    fireEvent.click(screen.getByRole('button', { name: '上一周' }));
+    await screen.findByText('2025-12-29 — 2026-01-04');
+    fireEvent.click(screen.getByRole('button', { name: '当天' }));
+    expect(await screen.findByRole('textbox', { name: '周一记录内容' })).toBeInTheDocument();
+  });
+
+  it('从一周返回当天视图时保留正在编辑的那一天，未提交留言阻止隐藏编辑器', async () => {
+    mount();
+    fireEvent.click(await ready());
+    const doc = await screen.findByRole('textbox', { name: '周一记录内容' });
+    const editor = (doc as HTMLElement & { editor: import('@tiptap/core').Editor }).editor;
+    act(() => {
+      editor.commands.insertContent('保留留言草稿');
+      editor.commands.setTextSelection({ from: 1, to: 4 });
+    });
+    fireEvent.click(screen.getByRole('button', { name: '添加评论' }));
+    fireEvent.click(screen.getByRole('button', { name: '当天' }));
+    expect(await screen.findByText(/请先提交或取消正在编写的留言，再切换视图/)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    expect(screen.getByRole('textbox', { name: '评论内容' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '取消评论' }));
+    fireEvent.click(screen.getByRole('button', { name: '当天' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-11-09');
+    expect(screen.getByRole('textbox', { name: '周一记录内容' })).toHaveTextContent('保留留言草稿');
+    fireEvent.click(screen.getByRole('button', { name: '添加评论' }));
+    fireEvent.click(screen.getByRole('button', { name: '一周' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: '评论内容' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '后一天' }));
+    expect(screen.getByLabelText('选择日期')).toHaveValue('2026-11-09');
   });
 });

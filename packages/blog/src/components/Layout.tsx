@@ -596,7 +596,7 @@ const LoveEffectToggle = ({
   );
 };
 
-// 共用菜单焦点管理；说说以点击展开，移动端从底栏向上展开。
+// 共用菜单焦点管理；说说文字直达周记，箭头展开菜单，移动端向上展开。
 const DesktopNavMenu = ({
   id,
   label,
@@ -606,6 +606,7 @@ const DesktopNavMenu = ({
   activePath,
   clickOnly = false,
   mobile = false,
+  defaultItem,
 }: {
   id: string;
   label: string;
@@ -615,6 +616,7 @@ const DesktopNavMenu = ({
   activePath?: string;
   clickOnly?: boolean;
   mobile?: boolean;
+  defaultItem?: NavItem;
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -691,10 +693,28 @@ const DesktopNavMenu = ({
     }
   };
 
+  const directLinkContent = (
+    <>
+      {mobile && <MessageCircle size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />}
+      <span>{label}</span>
+      <span
+        aria-hidden="true"
+        className={`absolute ${mobile ? 'top-0 h-0.5 w-8' : 'bottom-[2px] left-2 right-0 h-[2px]'} bg-zinc-900 dark:bg-zinc-100 transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-70'}`}
+      />
+    </>
+  );
+  const directLinkProps = {
+    className: `group relative ${mobile ? 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px]' : 'inline-flex h-10 items-center pl-2 pr-1 text-sm'} font-semibold tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 ${
+      isActive ? 'text-ink dark:text-white' : 'text-zinc-700 hover:text-ink dark:text-zinc-300 dark:hover:text-white'
+    }`,
+    'aria-current':
+      defaultItem && 'path' in defaultItem && defaultItem.path === activePath ? ('page' as const) : undefined,
+    onClick: () => closeMenu(),
+  };
   return (
     <div
       ref={containerRef}
-      className={`nav-more-menu relative ${mobile ? 'flex min-w-0' : ''}`}
+      className={`nav-more-menu relative ${mobile ? 'flex min-w-0' : defaultItem ? 'inline-flex items-center' : ''}`}
       onMouseEnter={clickOnly ? undefined : () => onOpenChange(true)}
       onMouseLeave={clickOnly ? undefined : () => closeMenu()}
       onBlur={(event) => {
@@ -703,14 +723,26 @@ const DesktopNavMenu = ({
         }
       }}
     >
+      {defaultItem &&
+        ('path' in defaultItem ? (
+          <Link {...directLinkProps} to={defaultItem.path} onMouseEnter={() => preloadPage(defaultItem.path)}>
+            {directLinkContent}
+          </Link>
+        ) : (
+          <a {...directLinkProps} href={defaultItem.href}>
+            {directLinkContent}
+          </a>
+        ))}
       <button
         ref={buttonRef}
         id={`${id}-button`}
         type="button"
         className={`${
-          mobile
-            ? 'relative flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold'
-            : 'group relative inline-flex h-10 items-center gap-1 px-2 py-1 text-sm font-semibold tracking-wide'
+          defaultItem
+            ? `relative inline-flex ${mobile ? 'w-6 shrink-0' : 'h-10 w-5'} items-center justify-center`
+            : mobile
+              ? 'relative flex w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold'
+              : 'group relative inline-flex h-10 items-center gap-1 px-2 py-1 text-sm font-semibold tracking-wide'
         } transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 ${
           isActive
             ? 'text-ink dark:text-white'
@@ -723,16 +755,16 @@ const DesktopNavMenu = ({
         onClick={() => onOpenChange(!isOpen)}
         onKeyDown={handleButtonKeyDown}
       >
-        {mobile && <MessageCircle size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />}
+        {mobile && !defaultItem && <MessageCircle size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />}
         <span className="inline-flex items-center gap-1">
-          {label}
+          {!defaultItem && label}
           <ChevronDown
             size={mobile ? 10 : 14}
             className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </span>
-        {isActive && (
+        {isActive && !defaultItem && (
           <span
             aria-hidden="true"
             className={
@@ -885,7 +917,7 @@ const Navbar = ({
         ? { path: '/weekly-journal' }
         : { href: 'https://43.138.216.53/Blog/weekly-journal', sameTab: true }),
       label: '周记',
-      hint: '每周记录与当天随想',
+      hint: '每天记录与一周回顾',
       icon: CalendarDays,
     },
   ];
@@ -1422,6 +1454,7 @@ const Navbar = ({
                           id="desktop-shuoshuo-menu"
                           label="说说"
                           items={shuoshuoMenuItems}
+                          defaultItem={shuoshuoMenuItems[1]}
                           clickOnly
                           isOpen={openDesktopMenu === 'shuoshuo'}
                           onOpenChange={(open) => setOpenDesktopMenu(open ? 'shuoshuo' : null)}
@@ -1547,6 +1580,7 @@ const Navbar = ({
                     id="mobile-shuoshuo-menu"
                     label="说说"
                     items={shuoshuoMenuItems}
+                    defaultItem={shuoshuoMenuItems[1]}
                     clickOnly
                     mobile
                     isOpen={openDesktopMenu === 'mobile-shuoshuo'}

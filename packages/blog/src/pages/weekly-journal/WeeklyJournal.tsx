@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useHref, useSearchParams } from 'react-router-dom';
+import { Link, useHref, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownRight,
   CalendarDays,
@@ -38,16 +38,36 @@ const statusText = {
 };
 
 const button = 'journal-button';
+export const JOURNAL_VIEW_KEY = 'dblog-journal-view';
 export default function WeeklyJournal() {
   const [params, setParams] = useSearchParams();
   const rawWeek = params.get('week') ?? '';
-  const selection = validJournalDate(rawWeek) ? mondayOf(rawWeek) : '';
+  const rawDate = params.get('date') ?? '';
+  const selection = validJournalDate(rawDate) ? mondayOf(rawDate) : validJournalDate(rawWeek) ? mondayOf(rawWeek) : '';
   const journal = useWeeklyJournal(selection);
   const loginReturn = useHref('/weekly-journal');
   const { data, phase, busy, view } = journal;
   const state = view?.state ?? (data ? emptyWeek(data.weekStart) : null);
   const [navigationError, setNavigationError] = useState('');
   const [activeDay, setActiveDay] = useState<{ session: number; date: string } | null>(null);
+  const [display, setDisplay] = useState<'day' | 'week'>('day');
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(JOURNAL_VIEW_KEY) === 'week') setDisplay('week');
+    } catch {
+      // The daily view remains available when storage is disabled.
+    }
+  }, []);
+  const daily = display === 'day';
+  const selectedDate = data
+    ? activeDay?.session === journal.session && mondayOf(activeDay.date) === data.weekStart
+      ? activeDay.date
+      : validJournalDate(rawDate) && mondayOf(rawDate) === data.weekStart
+        ? rawDate
+        : mondayOf(data.today) === data.weekStart
+          ? data.today
+          : data.weekStart
+    : '';
   const commentsPending = useRef(new Set<string>());
   useEffect(() => {
     commentsPending.current.clear();
@@ -62,45 +82,67 @@ export default function WeeklyJournal() {
     setNavigationError('');
     setActiveDay({ session: journal.session, date });
   };
-  const pickWeek = async (date: string) => {
+  const changeDisplay = (next: 'day' | 'week') => {
+    if (next === display) return;
+    if (commentsPending.current.size) {
+      setNavigationError('请先提交或取消正在编写的留言，再切换视图。');
+      return;
+    }
+    setNavigationError('');
+    setDisplay(next);
+    try {
+      localStorage.setItem(JOURNAL_VIEW_KEY, next);
+    } catch {
+      // Switching views does not require local storage.
+    }
+  };
+  const pickDate = async (date: string) => {
     if (busy || !validJournalDate(date)) return;
     if (view?.status === 'conflict') {
-      setNavigationError('请先核对版本冲突，再切换周次。');
+      setNavigationError('请先核对版本冲突，再切换日期。');
       return;
     }
     if (commentsPending.current.size) {
-      setNavigationError('请先提交或取消正在编写的留言，再切换周次。');
+      setNavigationError('请先提交或取消正在编写的留言，再切换日期。');
       return;
     }
     if (!(await journal.sync())) return;
     setParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set('week', mondayOf(date));
+      next.set('date', date);
       return next;
     });
+    setActiveDay(null);
+    setNavigationError('');
   };
 
   return (
-    <section aria-label="我的周记" className="weekly-journal">
+    <section aria-label="我的周记" className={`weekly-journal ${daily ? 'journal-daily-view' : ''}`}>
       <Seo
         title="我的周记"
-        description="以周一为起点，按周一到周日整理学习笔记、完成事项、遗留问题与生活记录。点击记录直接书写，内容自动保存，支持 Markdown、高亮和留言。"
+        description="默认打开当天的一页记录，随时切换一周回顾，按周一至周日整理学习笔记、完成事项与生活感想。登录后私密书写，内容自动保存，支持 Markdown、高亮和留言。"
         url="/weekly-journal"
         noindex
       />
       <header className="journal-heading">
         <div>
           <p className="journal-eyebrow">
-            <CalendarDays size={14} aria-hidden="true" /> 每周一页
+            <CalendarDays size={14} aria-hidden="true" /> {daily ? '每天一页' : '每周回顾'}
           </p>
           <h1>
             周记<span aria-hidden="true"> / </span>
             <small>Weekly Journal</small>
           </h1>
         </div>
-        <span className="journal-privacy">
-          <LockKeyhole size={13} aria-hidden="true" /> 仅自己可见
-        </span>
+        <div className="journal-heading-links">
+          <Link className="journal-list-link" to="/shuoshuo">
+            说说列表
+          </Link>
+          <span className="journal-privacy">
+            <LockKeyhole size={13} aria-hidden="true" /> 仅自己可见
+          </span>
+        </div>
       </header>
       {phase === 'loading' && (
         <p role="status" className="journal-loading">
@@ -112,7 +154,7 @@ export default function WeeklyJournal() {
           <div className="journal-access-icon">
             <LockKeyhole size={23} aria-hidden="true" />
           </div>
-          <h3 className="text-lg font-semibold">登录后，记录自己的这一周</h3>
+          <h3 className="text-lg font-semibold">登录后，记录自己的每一天</h3>
           <p className="journal-description mb-6 mt-2">周记仅自己可见，登录后可以查看和编辑。</p>
           <AccountCredentials user={null} onUser={journal.retry} />
           <a
@@ -137,63 +179,81 @@ export default function WeeklyJournal() {
             <div className="journal-week-main">
               <div className="journal-week-title">
                 <span className="journal-eyebrow">
-                  {shiftDate(data.weekStart, 3).slice(0, 4)} · 第 {weekNumber(data.weekStart)} 周
+                  {daily
+                    ? selectedDate === data.today
+                      ? '今天'
+                      : '当日记录'
+                    : `${shiftDate(data.weekStart, 3).slice(0, 4)} · 第 ${weekNumber(data.weekStart)} 周`}
                 </span>
                 <p className="journal-week-range">
-                  {data.weekStart} — {shiftDate(data.weekStart, 6)}
+                  {daily ? selectedDate : `${data.weekStart} — ${shiftDate(data.weekStart, 6)}`}
                 </p>
               </div>
               <div className="journal-week-controls">
+                <div className="journal-view-switch" role="group" aria-label="周记展示范围">
+                  {(['day', 'week'] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={display === value}
+                      onClick={() => changeDisplay(value)}
+                    >
+                      {value === 'day' ? '当天' : '一周'}
+                    </button>
+                  ))}
+                </div>
                 <div className="journal-date-control">
                   <button
                     type="button"
-                    aria-label="上一周"
+                    aria-label={daily ? '前一天' : '上一周'}
                     className={`${button} journal-icon-button`}
-                    disabled={busy || data.weekStart <= '1900-01-01'}
-                    onClick={() => pickWeek(shiftDate(data.weekStart, -7))}
+                    disabled={busy || (daily ? selectedDate <= '1900-01-01' : data.weekStart <= '1900-01-01')}
+                    onClick={() => pickDate(shiftDate(daily ? selectedDate : data.weekStart, daily ? -1 : -7))}
                   >
                     <ChevronLeft size={16} aria-hidden="true" />
                   </button>
                   <input
                     type="date"
-                    aria-label="选择一周"
-                    value={data.weekStart}
+                    aria-label={daily ? '选择日期' : '选择一周'}
+                    value={daily ? selectedDate : data.weekStart}
                     min="1900-01-01"
                     max="2100-12-26"
                     disabled={busy}
-                    onChange={(event) => pickWeek(event.target.value)}
+                    onChange={(event) => pickDate(event.target.value)}
                   />
                   <button
                     type="button"
-                    aria-label="下一周"
+                    aria-label={daily ? '后一天' : '下一周'}
                     className={`${button} journal-icon-button`}
-                    disabled={busy || data.weekStart >= '2100-12-20'}
-                    onClick={() => pickWeek(shiftDate(data.weekStart, 7))}
+                    disabled={busy || (daily ? selectedDate >= '2100-12-26' : data.weekStart >= '2100-12-20')}
+                    onClick={() => pickDate(shiftDate(daily ? selectedDate : data.weekStart, daily ? 1 : 7))}
                   >
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </div>
-                <button type="button" className={button} disabled={busy} onClick={() => pickWeek(data.today)}>
-                  回到本周
+                <button type="button" className={button} disabled={busy} onClick={() => pickDate(data.today)}>
+                  {daily ? '回到今天' : '回到本周'}
                 </button>
               </div>
             </div>
-            <div className="journal-week-foot">
-              <p>
-                周一至周日<span> · </span>
-                {state.days.filter((day) => day.content.trim()).length} / 7 天有记录
-              </p>
-              {mondayOf(data.today) === data.weekStart && (
-                <a
-                  className="journal-today-link"
-                  href={`#journal-day-${data.today}`}
-                  onClick={() => selectDay(data.today)}
-                >
-                  写今天
-                  <ArrowDownRight size={14} aria-hidden="true" />
-                </a>
-              )}
-            </div>
+            {!daily && (
+              <div className="journal-week-foot">
+                <p>
+                  周一至周日<span> · </span>
+                  {state.days.filter((day) => day.content.trim()).length} / 7 天有记录
+                </p>
+                {mondayOf(data.today) === data.weekStart && (
+                  <a
+                    className="journal-today-link"
+                    href={`#journal-day-${data.today}`}
+                    onClick={() => selectDay(data.today)}
+                  >
+                    写今天
+                    <ArrowDownRight size={14} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
           {(journal.error || navigationError) && (
             <p role="alert" className="journal-error">
@@ -205,25 +265,27 @@ export default function WeeklyJournal() {
               )}
             </p>
           )}
-          <ol className="journal-days">
-            {state.days.map((day, index) => (
-              <JournalDayCard
-                key={`${journal.session}:${day.date}`}
-                day={day}
-                label={WEEKDAYS[index]}
-                today={data.today}
-                editing={activeDay?.session === journal.session && activeDay.date === day.date}
-                onActivate={() => selectDay(day.date)}
-                update={journal.update}
-                status={view?.status ?? 'saved'}
-                onCommentDraft={(pending) => {
-                  if (pending) commentsPending.current.add(day.date);
-                  else commentsPending.current.delete(day.date);
-                }}
-              />
-            ))}
+          <ol className={`journal-days ${daily ? 'journal-days-single' : ''}`}>
+            {state.days
+              .filter((day) => !daily || day.date === selectedDate)
+              .map((day) => (
+                <JournalDayCard
+                  key={`${journal.session}:${day.date}`}
+                  day={day}
+                  label={WEEKDAYS[state.days.indexOf(day)]}
+                  today={data.today}
+                  editing={daily || (activeDay?.session === journal.session && activeDay.date === day.date)}
+                  onActivate={() => selectDay(day.date)}
+                  update={journal.update}
+                  status={view?.status ?? 'saved'}
+                  onCommentDraft={(pending) => {
+                    if (pending) commentsPending.current.add(day.date);
+                    else commentsPending.current.delete(day.date);
+                  }}
+                />
+              ))}
           </ol>
-          <p className="journal-footer-note">以周一为起点 · 内容自动保存</p>
+          <p className="journal-footer-note">内容自动保存</p>
           <JournalSync journal={journal} />
         </>
       )}

@@ -488,6 +488,10 @@ describe('Layout', () => {
 
   it('说说导航仅点击展开，提供独立页面，点击外部或再次点击关闭', () => {
     renderLayout();
+    for (const directLink of screen.getAllByRole('link', { name: '说说' })) {
+      expect(directLink).toHaveAttribute('href', 'https://43.138.216.53/Blog/weekly-journal');
+      expect(directLink).not.toHaveAttribute('target');
+    }
     const trigger = screen.getByRole('button', { name: '展开说说菜单' });
     fireEvent.mouseOver(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -510,6 +514,11 @@ describe('Layout', () => {
   it('cloud 说说菜单通过键盘进入独立周记并标记当前页，Escape 恢复焦点', async () => {
     vi.stubEnv('VITE_DEPLOY_TARGET', 'cloud');
     renderLayout();
+    const directLink = screen.getAllByRole('link', { name: '说说' })[0];
+    expect(directLink).toHaveAttribute('href', '/weekly-journal');
+    fireEvent.click(directLink);
+    expect(probePathname).toBe('/weekly-journal');
+    expect(directLink).toHaveAttribute('aria-current', 'page');
     const trigger = screen.getByRole('button', { name: '展开说说菜单' });
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     const items = within(screen.getByRole('menu', { name: '展开说说菜单' })).getAllByRole('menuitem');
@@ -532,6 +541,11 @@ describe('Layout', () => {
     vi.stubEnv('VITE_DEPLOY_TARGET', 'cloud');
     const user = userEvent.setup();
     renderLayout();
+    const directLink = within(screen.getByRole('navigation', { name: '移动端底部导航' })).getByRole('link', {
+      name: '说说',
+    });
+    await user.click(directLink);
+    expect(probePathname).toBe('/weekly-journal');
     const trigger = within(screen.getByRole('navigation', { name: '移动端底部导航' })).getByRole('button', {
       name: '展开移动端说说菜单',
     });
