@@ -57,6 +57,12 @@ type AICheck struct {
 	UserID           string               `json:"-"`
 	KeyVersion       int64                `json:"-"`
 	ClaimToken       string               `json:"-"`
+	Kind             string               `json:"kind"`
+	LearnerAnswer    *string              `json:"learnerAnswerSnapshot,omitempty"`
+	PracticeAnswerID *string              `json:"practiceAnswerId,omitempty"`
+	AnswerRevision   *int                 `json:"answerRevision,omitempty"`
+	Grade            string               `json:"grade,omitempty"`
+	Verdict          string               `json:"verdict,omitempty"`
 }
 type AICheckList struct {
 	Checks     []AICheck `json:"checks"`
@@ -64,13 +70,20 @@ type AICheckList struct {
 	Active     *AICheck  `json:"active,omitempty"`
 }
 
-const aiColumns = `id::text,user_id::text,card_id::text,card_version,status,COALESCE(question_snapshot,''),COALESCE(answer_snapshot,''),COALESCE(system_prompt_snapshot,''),COALESCE(user_prompt_snapshot,''),prompt_version,model_requested,model_returned,assistant_content,result,score,error_code,created_at,started_at,finished_at,key_version,COALESCE(claim_token::text,''),diagnostic`
-const aiSummaryColumns = `id::text,user_id::text,card_id::text,card_version,status,''::text,''::text,''::text,''::text,prompt_version,model_requested,model_returned,NULL::text,NULL::jsonb,score,error_code,created_at,started_at,finished_at,key_version,''::text,NULL::jsonb`
+const aiColumns = `id::text,user_id::text,card_id::text,card_version,status,COALESCE(question_snapshot,''),COALESCE(answer_snapshot,''),COALESCE(system_prompt_snapshot,''),COALESCE(user_prompt_snapshot,''),prompt_version,model_requested,model_returned,assistant_content,result,score,error_code,created_at,started_at,finished_at,key_version,COALESCE(claim_token::text,''),diagnostic,kind,learner_answer_snapshot,practice_answer_id::text,answer_revision`
+const aiSummaryColumns = `id::text,user_id::text,card_id::text,card_version,status,''::text,''::text,''::text,''::text,prompt_version,model_requested,model_returned,NULL::text,NULL::jsonb,score,error_code,created_at,started_at,finished_at,key_version,''::text,NULL::jsonb,kind,NULL::text,practice_answer_id::text,answer_revision`
+
+// Papers include feedback and answer snapshots, without repeating large prompts.
+const aiPaperColumns = `id::text,user_id::text,card_id::text,card_version,status,COALESCE(question_snapshot,''),COALESCE(answer_snapshot,''),''::text,''::text,prompt_version,model_requested,model_returned,NULL::text,result,score,error_code,created_at,started_at,finished_at,key_version,''::text,diagnostic,kind,learner_answer_snapshot,practice_answer_id::text,answer_revision`
 
 func scanAI(row pgx.Row) (AICheck, error) {
 	var c AICheck
 	var raw, diagnostic []byte
-	err := row.Scan(&c.ID, &c.UserID, &c.CardID, &c.CardVersion, &c.Status, &c.Question, &c.Answer, &c.SystemPrompt, &c.UserPrompt, &c.PromptVersion, &c.Model, &c.ModelReturned, &c.AssistantContent, &raw, &c.Score, &c.ErrorCode, &c.CreatedAt, &c.StartedAt, &c.FinishedAt, &c.KeyVersion, &c.ClaimToken, &diagnostic)
+	err := row.Scan(&c.ID, &c.UserID, &c.CardID, &c.CardVersion, &c.Status, &c.Question, &c.Answer, &c.SystemPrompt, &c.UserPrompt, &c.PromptVersion, &c.Model, &c.ModelReturned, &c.AssistantContent, &raw, &c.Score, &c.ErrorCode, &c.CreatedAt, &c.StartedAt, &c.FinishedAt, &c.KeyVersion, &c.ClaimToken, &diagnostic, &c.Kind, &c.LearnerAnswer, &c.PracticeAnswerID, &c.AnswerRevision)
+	if err == nil && c.Kind == "practice" && c.Score != nil {
+		c.Grade = deepseek.PracticeGrade(*c.Score)
+		c.Verdict = deepseek.PracticeVerdict(*c.Score)
+	}
 	if err == nil && len(diagnostic) > 0 {
 		var value deepseek.Diagnostic
 		if json.Unmarshal(diagnostic, &value) != nil {
@@ -211,7 +224,7 @@ func (s *Store) CreateAICheck(ctx context.Context, user, card string, version in
 		return AICheck{}, err
 	}
 	var active bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND status IN ('queued','running'))`, user, card).Scan(&active)
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND kind='check' AND status IN ('queued','running'))`, user, card).Scan(&active)
 	if err != nil {
 		return AICheck{}, err
 	}
@@ -271,6 +284,12 @@ func parseAICursor(cursor string) (time.Time, string, error) {
 	return t, p[1], nil
 }
 func (s *Store) ListAIChecks(ctx context.Context, user, card string, limit int, cursor string) (AICheckList, error) {
+	return s.listAIChecks(ctx, user, card, limit, cursor, "check")
+}
+func (s *Store) ListPracticeChecks(ctx context.Context, user, card string, limit int, cursor string) (AICheckList, error) {
+	return s.listAIChecks(ctx, user, card, limit, cursor, "practice")
+}
+func (s *Store) listAIChecks(ctx context.Context, user, card string, limit int, cursor, kind string) (AICheckList, error) {
 	out := AICheckList{Checks: []AICheck{}}
 	var owned bool
 	err := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM anki_cards WHERE user_id=$1 AND id=$2)`, user, card).Scan(&owned)
@@ -290,7 +309,7 @@ func (s *Store) ListAIChecks(ctx context.Context, user, card string, limit int, 
 		stamp = t
 		id = c
 	}
-	rows, err := s.Pool.Query(ctx, `SELECT `+aiSummaryColumns+` FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND status<>'deleted' AND ($3::timestamptz IS NULL OR (created_at,id)<($3,$4::uuid)) ORDER BY created_at DESC,id DESC LIMIT $5`, user, card, stamp, id, limit+1)
+	rows, err := s.Pool.Query(ctx, `SELECT `+aiSummaryColumns+` FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND kind=$6 AND status<>'deleted' AND ($3::timestamptz IS NULL OR (created_at,id)<($3,$4::uuid)) ORDER BY created_at DESC,id DESC LIMIT $5`, user, card, stamp, id, limit+1, kind)
 	if err != nil {
 		return out, err
 	}
@@ -316,7 +335,7 @@ func (s *Store) ListAIChecks(ctx context.Context, user, card string, limit int, 
 		out.Checks = out.Checks[:limit]
 		out.NextCursor = cursorAI(out.Checks[limit-1])
 	}
-	active, e := scanAI(s.Pool.QueryRow(ctx, `SELECT `+aiSummaryColumns+` FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND status IN ('queued','running')`, user, card))
+	active, e := scanAI(s.Pool.QueryRow(ctx, `SELECT `+aiSummaryColumns+` FROM anki_ai_checks WHERE user_id=$1 AND card_id=$2 AND kind='check' AND status IN ('queued','running')`, user, card))
 	if e == nil {
 		active.Question = ""
 		active.Answer = ""
@@ -329,7 +348,7 @@ func (s *Store) ListAIChecks(ctx context.Context, user, card string, limit int, 
 	return out, nil
 }
 func (s *Store) DeleteAICheck(ctx context.Context, user, id string) error {
-	tag, err := s.Pool.Exec(ctx, `UPDATE anki_ai_checks SET status='deleted',question_snapshot=NULL,answer_snapshot=NULL,system_prompt_snapshot=NULL,user_prompt_snapshot=NULL,assistant_content=NULL,result=NULL,score=NULL,usage=NULL,error_code=NULL,diagnostic=NULL,deleted_at=clock_timestamp(),claim_token=NULL,lease_until=NULL WHERE user_id=$1 AND id=$2`, user, id)
+	tag, err := s.Pool.Exec(ctx, `UPDATE anki_ai_checks SET status='deleted',question_snapshot=NULL,answer_snapshot=NULL,system_prompt_snapshot=NULL,user_prompt_snapshot=NULL,learner_answer_snapshot=NULL,assistant_content=NULL,result=NULL,score=NULL,usage=NULL,error_code=NULL,diagnostic=NULL,deleted_at=clock_timestamp(),claim_token=NULL,lease_until=NULL WHERE user_id=$1 AND id=$2`, user, id)
 	if err != nil {
 		return err
 	}
@@ -341,6 +360,9 @@ func (s *Store) DeleteAICheck(ctx context.Context, user, id string) error {
 
 // Claim serializes capacity checks across instances and releases its transaction before network IO.
 func (s *Store) ClaimAICheck(ctx context.Context) (*AICheck, error) {
+	if err := s.FinalizePracticeSessions(ctx); err != nil {
+		return nil, err
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -352,7 +374,7 @@ func (s *Store) ClaimAICheck(ctx context.Context) (*AICheck, error) {
 	if _, err = tx.Exec(ctx, `UPDATE anki_ai_checks SET status='unknown',error_code='AI_REQUEST_UNKNOWN',finished_at=clock_timestamp(),claim_token=NULL WHERE status='running' AND lease_until<clock_timestamp()`); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE anki_ai_checks SET status='failed',error_code='AI_QUEUE_EXPIRED',finished_at=clock_timestamp() WHERE status='queued' AND created_at<clock_timestamp()-interval '5 minutes'`); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE anki_ai_checks SET status='failed',error_code='AI_QUEUE_EXPIRED',finished_at=clock_timestamp() WHERE kind='check' AND status='queued' AND created_at<clock_timestamp()-interval '5 minutes'`); err != nil {
 		return nil, err
 	}
 	var running int

@@ -210,7 +210,7 @@ describe('今日练习手动全量', () => {
     fireEvent.click(screen.getByRole('button', { name: '显示答案' }));
     fireEvent.click(screen.getByRole('button', { name: /^正确/ }));
     await screen.findByText('问题1');
-    expect(String(writes(fetcher)[0][0])).toMatch(/\/practice$/);
+    expect(writes(fetcher).filter(([url]) => /\/practice$/.test(String(url)))).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: '手动全量练习' }));
     await screen.findByText('问题0');
     expect(screen.queryByText('答案0')).not.toBeInTheDocument();

@@ -46,6 +46,12 @@ export interface AICheck {
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
+  kind?: 'check' | 'practice';
+  learnerAnswerSnapshot?: string;
+  practiceAnswerId?: string;
+  answerRevision?: number;
+  grade?: string;
+  verdict?: string;
 }
 export interface AICheckList {
   checks: AICheck[];
@@ -61,7 +67,7 @@ export class AIRequestError extends Error {
     super(message);
   }
 }
-async function request(path: string, init: RequestInit = {}): Promise<unknown> {
+export async function request(path: string, init: RequestInit = {}): Promise<unknown> {
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
@@ -149,7 +155,7 @@ export function validDiagnostic(value: unknown): value is AIDiagnostic {
         )))
   );
 }
-function check(value: unknown, detail = false): AICheck {
+export function check(value: unknown, detail = false): AICheck {
   if (
     !object(value) ||
     typeof value.id !== 'string' ||
@@ -257,5 +263,5 @@ export function formatAICopy(value: AICheck): string {
   const evaluation = result
     ? `得分：${result.score}/100\n总体评价：${result.summary}\n优点：\n${result.strengths.map((s) => `- ${s}`).join('\n')}\n问题：\n${result.issues.map((s) => `- ${s}`).join('\n')}\n建议：\n${result.suggestions.map((s) => `- ${s}`).join('\n')}`
     : aiErrorMessage(value.errorCode);
-  return `原问题：\n${value.questionSnapshot ?? ''}\n\n原答案：\n${value.answerSnapshot ?? ''}\n\nAI 评价：\n${evaluation}`;
+  return `原问题：\n${value.questionSnapshot ?? ''}\n\n参考答案：\n${value.answerSnapshot ?? ''}${value.kind === 'practice' ? `\n\n本次作答：\n${value.learnerAnswerSnapshot ?? ''}\n阶段：${value.grade ?? '待评分'} · ${value.verdict ?? ''}` : ''}\n\nAI 评价：\n${evaluation}`;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SlideModal } from '@/components/SlideModal';
 import { AnkiMarkdown } from './AnkiMarkdown';
+import { AnkiPracticeScoreHistory } from './AnkiPracticeScoreHistory';
 import { type AnkiCard } from './anki-api';
 import {
   AIRequestError,
@@ -18,7 +19,7 @@ import {
   type AISettings,
 } from './anki-ai-api';
 
-type View = 'home' | 'review' | 'history' | 'settings';
+type View = 'home' | 'review' | 'history' | 'settings' | 'scores';
 interface Props {
   card?: AnkiCard;
   onClose: () => void;
@@ -291,13 +292,15 @@ export function AnkiAIDialog({ card, onClose }: Props) {
     setError('');
   };
   const title =
-    view === 'settings'
-      ? 'DeepSeek API Key'
-      : view === 'history'
-        ? 'AI 历史'
-        : view === 'review'
-          ? 'AI Review'
-          : 'Ai Check';
+    view === 'scores'
+      ? '复习评分记录'
+      : view === 'settings'
+        ? 'DeepSeek API Key'
+        : view === 'history'
+          ? 'AI 历史'
+          : view === 'review'
+            ? 'AI Review'
+            : 'Ai Check';
   return (
     <SlideModal
       isOpen
@@ -358,6 +361,9 @@ export function AnkiAIDialog({ card, onClose }: Props) {
               <button type="button" className={buttonClass} disabled={busy} onClick={() => loadHistory()}>
                 查看 AI 历史
               </button>
+              <button type="button" className={buttonClass} disabled={busy} onClick={() => setView('scores')}>
+                复习评分记录
+              </button>
               <button
                 type="button"
                 className="anki-ai-link"
@@ -380,6 +386,7 @@ export function AnkiAIDialog({ card, onClose }: Props) {
             </p>
           </section>
         )}
+        {view === 'scores' && card && <AnkiPracticeScoreHistory cardId={card.id} />}
         {view === 'settings' && (
           <section className="anki-ai-settings">
             <p>

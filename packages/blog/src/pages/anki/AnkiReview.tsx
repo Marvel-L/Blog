@@ -18,6 +18,8 @@ import { AnkiCardTags } from './AnkiTags';
 import { matchesTag } from './anki-tags';
 import { AnkiCardCounts } from './AnkiCardCounts';
 import { prioritizeCards } from './anki-priority';
+import { usePracticePaper } from './usePracticePaper';
+import { AnkiAnswerResult, AnkiPaperHistory, AnkiPaperResult } from './AnkiPaperResult';
 import {
   fetchDeckQueue,
   fetchDeckCards,
@@ -40,6 +42,7 @@ interface AnkiReviewProps {
   onSessionSettled: () => void;
   browse?: boolean;
   deckName?: string;
+  userId?: string;
 }
 
 type ReviewPhase = 'loading' | 'active' | 'done' | 'error';
@@ -60,7 +63,9 @@ export function AnkiReview({
   onSessionSettled,
   browse = false,
   deckName,
+  userId = 'session',
 }: AnkiReviewProps) {
+  const paper = usePracticePaper(userId);
   const [fullPractice, setFullPractice] = useState(browse);
   const [phase, setPhase] = useState<ReviewPhase>('loading');
   const [error, setError] = useState('');
@@ -84,6 +89,8 @@ export function AnkiReview({
   const sessionRef = useRef<HTMLDivElement>(null);
   const [loadToken, setLoadToken] = useState(0);
   const [queueWarning, setQueueWarning] = useState('');
+  const freshPaper = useRef(false);
+  const { initialize: initializePaper } = paper;
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -108,7 +115,7 @@ export function AnkiReview({
         return { ...queue, cards: allCards, dueCards: queue.cards };
       }),
     )
-      .then((results) => {
+      .then(async (results) => {
         if (cancelledRef.current || controller.signal.aborted) return;
         const failures = results.filter((result) => result.status === 'rejected');
         const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
@@ -161,9 +168,24 @@ export function AnkiReview({
             return;
           }
         }
+        const restored = !browse
+          ? await initializePaper(
+              allCards,
+              JSON.stringify([deckId, tag, fullPractice]),
+              freshPaper.current,
+              controller.signal,
+            )
+          : null;
+        if (cancelledRef.current || controller.signal.aborted) return;
+        freshPaper.current = false;
         setQueuePreviews(previews);
-        setCards(allCards);
-        setPhase(allCards.length > 0 ? 'active' : 'done');
+        const sessionCards = restored?.items.map((item) => item.card) ?? allCards;
+        setCards(sessionCards);
+        if (restored) {
+          const next = restored.items.findIndex((item) => !item.completed);
+          setIndex(next < 0 ? restored.items.length - 1 : next);
+        }
+        setPhase(sessionCards.length > 0 ? 'active' : 'done');
       })
       .catch(() => {
         if (cancelledRef.current || controller.signal.aborted) return;
@@ -175,7 +197,7 @@ export function AnkiReview({
       controller.abort();
       submitController.current?.abort();
     };
-  }, [loadToken, tag, fullPractice, browse, deckId]);
+  }, [loadToken, tag, fullPractice, browse, deckId, initializePaper]);
 
   useEffect(() => {
     if (phase === 'active') sessionRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
@@ -184,6 +206,8 @@ export function AnkiReview({
   const restartFullPractice = () => {
     if (submittingRef.current) return;
     readController.current?.abort();
+    freshPaper.current = true;
+    paper.reset();
     setFullPractice(true);
     setLoadToken((value) => value + 1);
   };
@@ -197,6 +221,30 @@ export function AnkiReview({
   };
 
   const current = cards[index];
+  const currentAnswer = paper.paper?.items.find((item) => item.card.id === current?.id);
+  const exit = async () => {
+    if (currentAnswer && !(await paper.flush(currentAnswer.id))) return;
+    onExit();
+  };
+  const nextQuestion = async () => {
+    if (!currentAnswer || submittingRef.current || retryRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      if (!(await paper.flush(currentAnswer.id, true)) || cancelledRef.current) return;
+      if (index + 1 >= cards.length) {
+        setPhase('done');
+        void paper.grade();
+      } else {
+        setIndex(index + 1);
+        setRevealed(false);
+        setError('');
+      }
+    } finally {
+      submittingRef.current = false;
+      if (!cancelledRef.current) setSubmitting(false);
+    }
+  };
   const currentPreview = useMemo(
     () => (current ? readReviewPreview(queuePreviews, current.id) : null),
     [queuePreviews, current],
@@ -211,6 +259,7 @@ export function AnkiReview({
       setSubmitting(true);
       setError('');
       try {
+        if (currentAnswer && !(await paper.flush(currentAnswer.id, true))) return;
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
         const updated =
           fullPractice && payload.rating
@@ -227,6 +276,7 @@ export function AnkiReview({
         if (nextIndex >= cards.length) {
           setPhase('done');
           onSessionSettled();
+          if (paper.paper) void paper.grade();
         }
       } catch (cause) {
         if (cancelledRef.current) return;
@@ -238,7 +288,7 @@ export function AnkiReview({
         if (!cancelledRef.current) setSubmitting(false);
       }
     },
-    [cards.length, index, onSessionSettled, fullPractice],
+    [cards.length, index, onSessionSettled, fullPractice, currentAnswer, paper],
   );
 
   const rate = useCallback(
@@ -296,42 +346,71 @@ export function AnkiReview({
 
   if (phase === 'done') {
     return (
-      <div className="rounded-surface border border-zinc-200 bg-white p-8 text-center">
-        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">
-          ✓
+      <div className="space-y-5">
+        <div className="rounded-surface border border-zinc-200 bg-white p-8 text-center">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+            ✓
+          </div>
+          <h1 className="text-2xl font-bold text-ink">
+            {cards.length === 0
+              ? fullPractice
+                ? '暂无可练习卡片'
+                : '暂无到期卡片'
+              : queueWarning
+                ? '已加载卡片练习完成'
+                : '本轮练习完成'}
+          </h1>
+          <p className="mt-3 text-sm text-zinc-500">答错的卡片会在稍后重新到期；自定义间隔不会推断对错。</p>
+          {queueWarning && (
+            <p role="alert" className="mt-3 text-sm text-red-600">
+              {queueWarning}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              className="anki-rating-button"
+              disabled={browse ? !deckId : allTargetsRef.current.length === 0}
+              onClick={restartFullPractice}
+            >
+              {browse ? '重新洗牌' : '手动全量练习'}
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-[#087ae9] bg-[#087ae9] px-[17px] py-[9px] text-sm font-medium text-white inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              onClick={onExit}
+            >
+              返回卡片库
+            </button>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold text-ink">
-          {cards.length === 0
-            ? fullPractice
-              ? '暂无可练习卡片'
-              : '暂无到期卡片'
-            : queueWarning
-              ? '已加载卡片练习完成'
-              : '本轮练习完成'}
-        </h1>
-        <p className="mt-3 text-sm text-zinc-500">答错的卡片会在稍后重新到期；自定义间隔不会推断对错。</p>
-        {queueWarning && (
-          <p role="alert" className="mt-3 text-sm text-red-600">
-            {queueWarning}
-          </p>
-        )}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {paper.paper && <AnkiPaperResult paper={paper.paper} />}
+        {paper.paper?.status === 'failed' && (
           <button
             type="button"
             className="anki-rating-button"
-            disabled={browse ? !deckId : allTargetsRef.current.length === 0}
-            onClick={restartFullPractice}
+            disabled={paper.grading}
+            onClick={() => void paper.grade()}
           >
-            {browse ? '重新洗牌' : '手动全量练习'}
+            重新评分失败题目
           </button>
-          <button
-            type="button"
-            className="rounded-full border border-[#087ae9] bg-[#087ae9] px-[17px] py-[9px] text-sm font-medium text-white inline-flex items-center justify-center gap-2 whitespace-nowrap"
-            onClick={onExit}
-          >
-            返回卡片库
-          </button>
-        </div>
+        )}
+        {paper.error && (
+          <p role="status" className="anki-ai-error">
+            {paper.error}
+            {paper.paper && (
+              <button
+                type="button"
+                className="anki-ai-link"
+                disabled={paper.grading}
+                onClick={() => void paper.grade()}
+              >
+                重试提交评分
+              </button>
+            )}
+          </p>
+        )}
+        {!browse && <AnkiPaperHistory />}
       </div>
     );
   }
@@ -363,7 +442,7 @@ export function AnkiReview({
         <button
           type="button"
           className="rounded-full border border-[#087ae9] bg-[#087ae9] px-[17px] py-[9px] text-sm font-medium text-white inline-flex items-center justify-center gap-2 whitespace-nowrap mt-5"
-          onClick={onExit}
+          onClick={() => void exit()}
         >
           返回卡片库
         </button>
@@ -384,7 +463,7 @@ export function AnkiReview({
         <button
           type="button"
           className="rounded-full border border-[#e9edf1] bg-white px-[17px] py-[9px] text-sm font-medium text-[#202124] inline-flex items-center justify-center gap-2 whitespace-nowrap"
-          onClick={onExit}
+          onClick={() => void exit()}
         >
           {browse ? '返回卡片库' : '退出练习'}
         </button>
@@ -431,6 +510,64 @@ export function AnkiReview({
         <div role="heading" aria-level={2} className="mt-1">
           <AnkiMarkdown content={current.question} className="anki-question" />
         </div>
+        {!browse && (
+          <section className="anki-answer-input" aria-label="本题作答">
+            <div className="anki-answer-label">
+              <label htmlFor="anki-learner-answer">我的答案</label>
+              <span role="status">{paper.saveStatus || '正在准备自动保存…'}</span>
+            </div>
+            <textarea
+              id="anki-learner-answer"
+              value={currentAnswer ? paper.answerFor(currentAnswer.id) : ''}
+              disabled={!currentAnswer || submitting}
+              maxLength={20000}
+              rows={6}
+              placeholder="写下你的理解，输入后自动保存…"
+              onChange={(event) => currentAnswer && paper.setAnswer(currentAnswer.id, event.target.value)}
+              onBlur={() => currentAnswer && void paper.flush(currentAnswer.id)}
+            />
+            <div className="anki-ai-actions">
+              <button
+                type="button"
+                className="anki-rating-button anki-ai-primary"
+                disabled={!currentAnswer || paper.grading || submitting}
+                onClick={() => currentAnswer && void paper.grade(currentAnswer.id)}
+              >
+                {paper.grading ? '正在提交评分…' : '询问 AI 评分'}
+              </button>
+              <span className="anki-ai-subtitle">S≥90 · A≥80 · B≥70 · C≥60 · D&lt;60</span>
+            </div>
+            {paper.error && (
+              <p role="status" className="anki-ai-error">
+                {paper.error}
+                {currentAnswer ? (
+                  <button
+                    type="button"
+                    className="anki-ai-link"
+                    disabled={paper.grading}
+                    onClick={() =>
+                      paper.saveStatus.includes('失败')
+                        ? void paper.flush(currentAnswer.id)
+                        : void paper.grade(currentAnswer.id)
+                    }
+                  >
+                    {paper.saveStatus.includes('失败') ? '重试保存' : '重试 AI 评分'}
+                  </button>
+                ) : (
+                  <button type="button" className="anki-ai-link" onClick={() => setLoadToken((v) => v + 1)}>
+                    重试准备答案
+                  </button>
+                )}
+              </p>
+            )}
+            {currentAnswer?.check &&
+              (paper.answerFor(currentAnswer.id) === currentAnswer.check.learnerAnswerSnapshot ? (
+                <AnkiAnswerResult value={currentAnswer.check} />
+              ) : (
+                <p className="anki-ai-subtitle">答案已修改，上次评分保留在卡片库；可重新询问 AI。</p>
+              ))}
+          </section>
+        )}
         {/* 答案未揭示时不渲染进 DOM/可访问树，自评控件仅揭示后可用。 */}
         {revealed && (
           <section aria-label="卡片答案" className="mt-6 border-t border-zinc-100 pt-5">
@@ -548,6 +685,29 @@ export function AnkiReview({
           </p>
         </div>
       ) : null}
+      {!browse && currentAnswer && (
+        <div className="anki-answer-navigation">
+          <button
+            type="button"
+            className="anki-rating-button"
+            disabled={index === 0 || submitting || Boolean(retryRef.current)}
+            onClick={async () => {
+              if (await paper.flush(currentAnswer.id)) goTo(index - 1);
+            }}
+          >
+            上一题
+          </button>
+          <button
+            type="button"
+            className="anki-rating-button"
+            disabled={submitting || Boolean(retryRef.current)}
+            onClick={() => void nextQuestion()}
+          >
+            {index + 1 === cards.length ? '完成练习并评分' : '下一题'}
+          </button>
+        </div>
+      )}
+      {!browse && <AnkiPaperHistory />}
       {browse && (
         <div className="flex flex-wrap justify-between gap-3">
           <button

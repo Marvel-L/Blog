@@ -544,6 +544,7 @@ function AnkiWorkspace({
           decks={dashboard.decks}
           deckId={view.deckId}
           tag={view.tag}
+          userId={userId}
           onExit={() => onViewChange({ name: 'overview' })}
           onSessionSettled={() => refresh()}
         />

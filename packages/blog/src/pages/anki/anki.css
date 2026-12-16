@@ -863,6 +863,94 @@ button.anki-tag:focus-visible {
 }
 
 /* 两种练习共用页面滚动；不创建固定高度或嵌套纵向滚动区域。 */
+.anki-answer-input {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e9edf1;
+}
+.anki-answer-label,
+.anki-answer-navigation,
+.anki-paper-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.anki-answer-label {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.anki-answer-label span {
+  color: #6b7280;
+  font-size: 12px;
+}
+.anki-answer-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  border: 1px solid #dce3ea;
+  border-radius: 8px;
+  background: #fcfdff;
+  padding: 12px 14px;
+  color: #202124;
+  font: inherit;
+  line-height: 1.7;
+}
+.anki-answer-input textarea:focus {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.anki-answer-input .anki-ai-actions {
+  margin-top: 12px;
+}
+.anki-answer-result {
+  margin-top: 18px;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.anki-answer-result details,
+.anki-paper-item {
+  border-top: 1px solid #e9edf1;
+  padding: 14px 0;
+}
+.anki-answer-result summary,
+.anki-paper-item summary {
+  cursor: pointer;
+}
+.anki-paper-result {
+  text-align: left;
+  padding: 20px 0;
+}
+.anki-paper-result > p {
+  margin: 12px 0;
+}
+.anki-paper-item summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.anki-paper-item h4 {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #6b7280;
+}
+.anki-paper-history {
+  margin-top: 20px;
+}
+.anki-paper-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.anki-paper-history > .anki-ai-link + .anki-ai-link {
+  margin-left: 16px;
+}
 .anki-review {
   scroll-margin-top: 110px;
   min-width: 0;
