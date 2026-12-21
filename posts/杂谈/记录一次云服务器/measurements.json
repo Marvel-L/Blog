@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-21",
+  "units": {
+    "bytes": "B",
+    "figure_gib": 1073741824,
+    "figure_mib": 1048576,
+    "use_percent": "df reported percentage"
+  },
+  "incident": {
+    "available_bytes": 0,
+    "use_percent": 100,
+    "login_http_status": 503,
+    "health_http_status": 503,
+    "database_error": "PANIC: could not write to file \"pg_logical/replorigin_checkpoint.tmp\": No space left on device"
+  },
+  "before_cleanup": {
+    "phase": "After emergency cache cleanup, before old release cleanup",
+    "filesystem_bytes": 73305587712,
+    "used_bytes": 67044081664,
+    "available_bytes": 3160539136,
+    "use_percent": 96,
+    "containerd_bytes": 47244738560,
+    "releases_bytes": 11596455936,
+    "logs_bytes": 788537344,
+    "database_bytes": 19852435,
+    "public_tables": 40,
+    "release_count": 139
+  },
+  "after_cleanup": {
+    "phase": "After release cleanup, systemd verification and compatible image build test/cache cleanup",
+    "filesystem_bytes": 73305587712,
+    "used_bytes": 14318256128,
+    "available_bytes": 55886364672,
+    "use_percent": 21,
+    "containerd_bytes": 5828669440,
+    "releases_bytes": 291901440,
+    "logs_bytes": 788647936,
+    "release_count": 2,
+    "health_http_status": 200,
+    "site_http_status": 200,
+    "business_containers_unchanged": true,
+    "cleanup_service_result": "success",
+    "cleanup_service_exit_status": 0,
+    "timer_enabled": true
+  },
+  "cleanup": {
+    "deleted_release_directories": 137,
+    "deleted_image_tags": 177,
+    "retained_releases": [
+      "d6acec05d9669c69fa5b55c69c3a2f3b0556024f-aa4915e949c5",
+      "10c643a49e929d813f3f2de302dfa9805cbd5fe9-edba50592a0f"
+    ],
+    "retained_application_image_tags": [
+      "dblog-site:d6acec05d9669c69fa5b55c69c3a2f3b0556024f-aa4915e949c5",
+      "dblog-site:10c643a49e929d813f3f2de302dfa9805cbd5fe9-edba50592a0f",
+      "dblog-api:10c643a49e929d813f3f2de302dfa9805cbd5fe9-edba50592a0f"
+    ]
+  },
+  "sources": [
+    "Server df -B1 /",
+    "Server du -sxB1 /var/lib/containerd /opt/dblog/releases /var/log",
+    "PostgreSQL pg_database_size(current_database())",
+    "PostgreSQL information_schema.tables WHERE table_schema = 'public'",
+    "Docker image inventory, container IDs and image IDs before/after cleanup",
+    "cleanup-releases.py dry-run and successful apply output",
+    "systemctl service Result=success, ExecMainStatus=0 and enabled timer",
+    "Public health, release metadata and site responses"
+  ]
+}

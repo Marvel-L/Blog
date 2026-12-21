@@ -153,6 +153,8 @@ Actions 先读取当前不可变 release 的 `SHA256SUMS`，本地从完整发�
 任意分块失败、包损坏、基线变化或文件校验失败均阻止发布并清理临时目录。
 发布过程保留严格的私有文件权限；Web 镜像内为公开的 `dist/` 补充读取与目录遍历权限，
 避免 Nginx 工作进程无法读取增量文件，造成页面或公网版本验收返回 403。
+静态镜像通过多阶段构建先规范化权限，最终镜像只复制一次制品，避免运行镜像叠加整份 chmod 层；
+该方式兼容现有传统 Docker 构建器，中间构建缓存仍由清理器定期维护。
 
 服务器按实际变更范围发布：仅 `dist/` 变化时只构建并以 `--no-deps` 更新 Web，
 不重启 API、不执行数据库迁移；`packages/server/` 变化时构建 API/Migrate；
@@ -161,12 +163,52 @@ Actions 先读取当前不可变 release 的 `SHA256SUMS`，本地从完整发�
 完整发布内容的 SHA256 决定 release 标识，差异包 SHA256 仅用于传输校验，因此同一提交可幂等重跑。
 
 服务器验证新 release 与每个文件的 SHA256，先构建所需镜像，再切换 API/静态站。
-数据库、网关和证书沿用已有部署；发布不清理数据卷或历史镜像。
+数据库、网关和证书沿用已有部署。成功发布后保留当前版本和最近一个已验证旧版本，
+删除更早的发布目录与不再被依赖的本站镜像；数据卷、证书、凭据及第三方镜像保持独立。
 
 容器健康及公网 `/api/v1/health`、`/Blog/cloud-release.json` 的提交号均通过后，
 才更新 `/opt/dblog/current` 和生产配置中的镜像标签。失败时恢复上一版镜像及指针，
 并返回失败。SQL 迁移不会自动回退，后续迁移仍需保持对旧 API 的兼容性。
-旧网关继续挂载其首次启动时的配置目录，历史目录应保留；网关配置变更须单独部署。
+若旧网关直接挂载待删除的历史目录，清理会拒绝执行；必须先将挂载迁到稳定路径，
+并验证网关健康。当前 IP 网关使用 `/opt/dblog/current/deploy/cloud/Caddyfile.ip` 文件挂载；
+网关配置变更须单独部署。
+
+### 自动保留与旧版本清理
+
+`publish-ip.sh` 在健康检查、公网验收、镜像标签与 `current` 切换全部成功后，
+持有同一发布锁调用 `cleanup-releases.py --apply`。保留两版实际使用的镜像，
+包括前端-only 发布复用的旧 API，不以镜像标签与目录名称是否一致判断可删除性。
+所有容器（含已退出容器）引用的镜像也受保护，删除镜像不使用 `--force`。
+清理失败会返回错误并提示“发布成功，但旧版本清理失败”，不回滚已经健康的新版本。
+相同版本重跑保留原来的回滚版本；硬链接目录删除不改写保留文件。
+
+映射以原子文件 `/opt/dblog/shared/release-history.json` 保存。无映射或当前版本未被记录时，
+定时清理拒绝猜测。首次接入必须明确提供当前及上一版的前端/API 镜像，
+先不带 `--apply` 预览，再执行。早期短 SHA 的目录只允许通过 `--legacy-release <短SHA-ipN>`
+逐个明确列入首次清理，不放宽日常目录匹配规则。普通重试或日常清理无需再传映射：
+
+```sh
+sudo python3 /opt/dblog/maintenance/cleanup-releases.py
+sudo python3 /opt/dblog/maintenance/cleanup-releases.py --apply
+```
+
+脚本只删除 `releases` 下名称符合提交 SHA 与制品摘要的真实目录及未受保护的
+`dblog-site` / `dblog-api` 镜像。路径异常、符号链接、Docker 查询失败或运行时依赖变化均拒绝删除。
+最后使用 `docker builder prune --all --force --keep-storage 2GB` 清理未使用构建缓存；
+2GB 是 Docker 缓存保留目标，活跃缓存及运行镜像不在此上限内。
+禁止手工删除 `/var/lib/docker` 或 `/var/lib/containerd`。
+
+可将已测试脚本安装到 `/opt/dblog/maintenance/cleanup-releases.py`（root 所有），
+将 `dblog-cleanup.service` 和 `dblog-cleanup.timer` 安装到 `/etc/systemd/system/`：
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now dblog-cleanup.timer
+```
+
+定时器每天北京时间 04:00 后随机 15 分钟内执行，错过时补跑；与发布共用互斥锁。
+升级脚本时同步更新稳定路径的副本。2026-12-21 已在当前服务器完成首次清理并启用定时器。
+后续 CI 自动发布仍需使用包含新清理入口的仓库版本，不能用旧发布脚本跳过映射记录。
 
 也可从已构建 cloud 制品的本机执行相同发布：
 

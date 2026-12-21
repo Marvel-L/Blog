@@ -1,0 +1,13 @@
+[Unit]
+Description=Retain current and one rollback Blog release
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/opt/dblog/shared/release-history.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/dblog/maintenance/cleanup-releases.py --apply
+TimeoutStartSec=15min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077

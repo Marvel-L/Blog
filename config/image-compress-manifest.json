@@ -442,6 +442,30 @@
       "bytes": 81936,
       "originalBytes": 94952
     },
+    "posts/杂谈/记录一次云服务器/disk-consumers.png": {
+      "hash": "7cb059426c4956ddeb92c676facc8c87af180652d09aef3c2f1a017d4bcbdd31",
+      "profileId": "v1",
+      "bytes": 57497,
+      "originalBytes": 138828
+    },
+    "posts/杂谈/记录一次云服务器/disk-recovery.png": {
+      "hash": "0edc12f4d5a85d051ce9d7931d0972eb67788b6ab724fbe0ce86bd6bcd01196e",
+      "profileId": "v1",
+      "bytes": 73184,
+      "originalBytes": 194947
+    },
+    "posts/杂谈/记录一次云服务器/incident-chain.png": {
+      "hash": "e675283e1bfd00e8ec33b1001df5f1a58ecd480e030ffb28da19bb6580358222",
+      "profileId": "v1",
+      "bytes": 154988,
+      "originalBytes": 255517
+    },
+    "posts/杂谈/记录一次云服务器/retention-policy.png": {
+      "hash": "828bd9be4b2e707a3dcc584b2bd0cb018b71a0a4688d782bb6dc81234a1f6b86",
+      "profileId": "v1",
+      "bytes": 161120,
+      "originalBytes": 270953
+    },
     "posts/算法/leetcode/hot100/img_1.png": {
       "hash": "1ff4e11c7d6bc674e78808db4609e683cbc83de09accc1aa33d1a8b954f2153b",
       "profileId": "v1",

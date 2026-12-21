@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs as root on the existing IP deployment. Never removes volumes or old releases.
+# Runs as root. Retains current + one rollback release; never removes data volumes.
 set -Eeuo pipefail
 commit=${1:-}
 transfer_digest=${2:-}
@@ -187,3 +187,12 @@ point_current "$release"
 trap - ERR
 rm -f "$archive"
 echo "云端已发布并通过公网验收：$commit"
+# Cleanup runs only after the production switch. Failure must not roll back a healthy release.
+if ! DBLOG_DEPLOY_LOCK_FD=9 python3 "$release/deploy/cloud/cleanup-releases.py" \
+  --apply --lock-held --previous "$previous" \
+  --current-site "dblog-site:$site_tag" --current-api "dblog-api:$api_tag" \
+  --previous-site "$old_site_image" --previous-api "$old_api_image"; then
+  echo '发布成功，但旧版本清理失败；保留当前服务，请检查清理日志后重试。' >&2
+  exit 1
+fi
+stage 'retain current and previous'
