@@ -1,4 +1,59 @@
 /* Anki 是独立浅色学习面；不修改 html.dark 或博客主题。弹层经 portal 挂到 body，单独隔离。 */
+.anki-daily-practice-control {
+  min-width: 0;
+}
+.anki-daily-practice-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 2px 0;
+  color: var(--anki-muted, #777d86);
+  font-size: 12px;
+}
+.anki-daily-practice-track {
+  display: flex;
+  align-items: center;
+  flex: 0 0 30px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #cbd1d8;
+  transition: background 150ms ease;
+}
+.anki-daily-practice-track > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 150ms ease;
+}
+.anki-daily-practice-switch[aria-checked='true'] .anki-daily-practice-track {
+  background: var(--anki-accent, #087ae9);
+}
+.anki-daily-practice-switch[aria-checked='true'] .anki-daily-practice-track > span {
+  transform: translateX(12px);
+}
+.anki-daily-practice-switch:focus-visible {
+  outline: 2px solid var(--anki-accent, #087ae9);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.anki-daily-practice-switch:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.anki-daily-practice-state {
+  min-width: 36px;
+  text-align: left;
+}
+.anki-daily-practice-error {
+  margin: 0 0 8px;
+  color: var(--anki-danger, #cf4444);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .anki-activity {
   min-width: 0;
 }

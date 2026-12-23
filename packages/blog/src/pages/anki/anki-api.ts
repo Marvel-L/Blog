@@ -69,6 +69,8 @@ export interface AnkiDeckSummary {
   learned: number;
   stable: number;
   due: number;
+  /** 旧数据缺省为开启，只影响今日练习。 */
+  dailyPracticeEnabled?: boolean;
 }
 
 export interface AnkiDayStat {
@@ -101,6 +103,7 @@ export interface AnkiCard {
   easeFactor: number;
   reviewCount: number;
   version: number;
+  dailyPracticeEnabled?: boolean;
   /** 终身次数由服务端历史回填，旧服务未升级时不伪造 0。 */
   practiceCount?: number;
   correctCount?: number;
@@ -149,6 +152,7 @@ function normalizeDashboard(raw: AnkiDashboard): AnkiDashboard & { todayCards: n
           id: String(deck.id ?? ''),
           categoryId: String(deck.categoryId ?? ''),
           name: String(deck.name ?? ''),
+          dailyPracticeEnabled: deck.dailyPracticeEnabled !== false,
           total: NUMBER(deck.total),
           learned: NUMBER(deck.learned),
           stable: NUMBER(deck.stable),
@@ -206,6 +210,7 @@ const normalizeCard = (raw: Record<string, unknown>): AnkiCard => ({
   easeFactor: NUMBER(raw.easeFactor),
   reviewCount: NUMBER(raw.reviewCount),
   version: NUMBER(raw.version),
+  dailyPracticeEnabled: raw.dailyPracticeEnabled !== false,
   practiceCount: typeof raw.practiceCount === 'number' ? NUMBER(raw.practiceCount) : undefined,
   correctCount: typeof raw.correctCount === 'number' ? NUMBER(raw.correctCount) : undefined,
   hardCount: typeof raw.hardCount === 'number' ? NUMBER(raw.hardCount) : undefined,
@@ -304,12 +309,26 @@ export const createCategory = (name: string, signal?: AbortSignal) =>
     signal,
   });
 
-export const createDeck = (categoryId: string, name: string, signal?: AbortSignal) =>
+export const createDeck = (categoryId: string, name: string, signal?: AbortSignal, dailyPracticeEnabled = true) =>
   ankiRequest<AnkiDeckSummary>('/anki/decks', {
     method: 'POST',
-    body: JSON.stringify({ categoryId, name }),
+    body: JSON.stringify({ categoryId, name, dailyPracticeEnabled }),
     signal,
   });
+
+export const updateDeckDailyPractice = (deckId: string, dailyPracticeEnabled: boolean, signal?: AbortSignal) =>
+  ankiRequest<AnkiDeckSummary>(`/anki/decks/${encodeURIComponent(deckId)}/daily-practice`, {
+    method: 'PATCH',
+    body: JSON.stringify({ dailyPracticeEnabled }),
+    signal,
+  });
+
+export const updateCardDailyPractice = (card: AnkiCard, dailyPracticeEnabled: boolean, signal?: AbortSignal) =>
+  ankiRequest<AnkiCard>(`/anki/cards/${encodeURIComponent(card.id)}/daily-practice`, {
+    method: 'PATCH',
+    body: JSON.stringify({ dailyPracticeEnabled, version: card.version }),
+    signal,
+  }).then((updated) => normalizeCard(updated as unknown as Record<string, unknown>));
 
 export interface AnkiTag {
   id: string;

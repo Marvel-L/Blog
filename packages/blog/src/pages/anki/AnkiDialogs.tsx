@@ -128,6 +128,7 @@ function useFormRequest() {
 
 function DeckForm({ dashboard, onClose, onDone }: FormProps) {
   const [name, setName] = useState('');
+  const [dailyPracticeEnabled, setDailyPracticeEnabled] = useState(true);
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -168,7 +169,7 @@ function DeckForm({ dashboard, onClose, onDone }: FormProps) {
         createdCategories.current.set(categoryKey, categoryId);
       }
       if (!request.active()) return;
-      await createDeck(categoryId, trimmedName, signal);
+      await createDeck(categoryId, trimmedName, signal, dailyPracticeEnabled);
       if (request.active()) onDone('卡片库已创建。');
     } catch (cause) {
       if (request.active()) setError(cause instanceof Error ? cause.message : '创建失败，请重试。');
@@ -209,6 +210,17 @@ function DeckForm({ dashboard, onClose, onDone }: FormProps) {
           ))}
         </datalist>
       </label>
+      <label className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={dailyPracticeEnabled}
+          disabled={busy}
+          onChange={(event) => setDailyPracticeEnabled(event.target.checked)}
+        />
+        参与今日练习
+      </label>
+      <p className="text-xs text-zinc-400">仅用于手动 Review 的卡片库可关闭，仍支持全量随机浏览。</p>
       <FieldError message={error} />
       <div className="flex justify-end gap-2 pt-1">
         <button

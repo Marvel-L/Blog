@@ -94,6 +94,8 @@ func ankiError(w http.ResponseWriter, err error) bool {
 		failure(w, 409)
 	case errors.Is(err, store.ErrAnkiNotDue):
 		failure(w, 409)
+	case errors.Is(err, store.ErrAnkiPracticeDisabled):
+		respond(w, 409, map[string]string{"error": "此卡片或卡片库已关闭今日练习，请返回卡片库刷新；仍可使用随机浏览"})
 	case errors.Is(err, store.ErrMutationReuse):
 		failure(w, 400)
 	case errors.Is(err, store.ErrAnkiDuplicateName):
@@ -147,14 +149,29 @@ func (a *API) ankiCreateDeck(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	m, err := fields(raw, "categoryId", "name")
+	var supplied map[string]json.RawMessage
+	if json.Unmarshal(raw, &supplied) != nil {
+		failure(w, 400)
+		return
+	}
+	keys := []string{"categoryId", "name"}
+	enabled := true
+	if value, exists := supplied["dailyPracticeEnabled"]; exists {
+		if !boolean(value) {
+			failure(w, 400)
+			return
+		}
+		keys = append(keys, "dailyPracticeEnabled")
+		enabled = string(value) == "true"
+	}
+	m, err := fields(raw, keys...)
 	categoryID, _ := text(m["categoryId"])
 	name, validName := ankiName(m["name"])
 	if err != nil || !uuidPattern.MatchString(categoryID) || !validName {
 		failure(w, 400)
 		return
 	}
-	d, err := a.db.CreateAnkiDeck(r.Context(), u.ID, categoryID, name)
+	d, err := a.db.CreateAnkiDeck(r.Context(), u.ID, categoryID, name, enabled)
 	if ankiError(w, err) {
 		return
 	}

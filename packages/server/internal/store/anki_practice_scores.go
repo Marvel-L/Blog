@@ -160,7 +160,11 @@ func (s *Store) GetPracticeSession(ctx context.Context, user, id string) (Practi
 		out.Items = out.Result.Items
 		return out, nil
 	}
-	rows, err := s.Pool.Query(ctx, `SELECT a.id::text,a.card_snapshot,a.position,a.learner_answer,a.revision,a.completed,a.check_id::text,a.grading_error,a.updated_at,c.version FROM anki_practice_answers a LEFT JOIN anki_cards c ON c.id=a.card_id AND c.user_id=a.user_id WHERE a.user_id=$1 AND a.session_id=$2 ORDER BY a.position`, user, id)
+	rows, err := s.Pool.Query(ctx, `SELECT a.id::text,a.card_snapshot,a.position,a.learner_answer,a.revision,a.completed,a.check_id::text,a.grading_error,a.updated_at,c.version,
+	 c.daily_practice_enabled AND d.daily_practice_enabled
+	 FROM anki_practice_answers a LEFT JOIN anki_cards c ON c.id=a.card_id AND c.user_id=a.user_id
+	 LEFT JOIN anki_decks d ON d.id=c.deck_id AND d.user_id=c.user_id
+	 WHERE a.user_id=$1 AND a.session_id=$2 ORDER BY a.position`, user, id)
 	if err != nil {
 		return out, err
 	}
@@ -172,7 +176,8 @@ func (s *Store) GetPracticeSession(ctx context.Context, user, id string) (Practi
 		var raw []byte
 		var checkID *string
 		var liveVersion *int
-		if err = rows.Scan(&item.ID, &raw, &item.Position, &item.Answer, &item.Revision, &item.Completed, &checkID, &item.GradingError, &item.UpdatedAt, &liveVersion); err != nil {
+		var dailyPracticeEnabled *bool
+		if err = rows.Scan(&item.ID, &raw, &item.Position, &item.Answer, &item.Revision, &item.Completed, &checkID, &item.GradingError, &item.UpdatedAt, &liveVersion, &dailyPracticeEnabled); err != nil {
 			return out, err
 		}
 		if err = json.Unmarshal(raw, &item.Card); err != nil {
@@ -180,6 +185,9 @@ func (s *Store) GetPracticeSession(ctx context.Context, user, id string) (Practi
 		}
 		if liveVersion != nil && out.Status == "active" {
 			item.Card.Version = *liveVersion
+			if dailyPracticeEnabled != nil {
+				item.Card.DailyPracticeEnabled = *dailyPracticeEnabled
+			}
 		}
 		out.Items = append(out.Items, item)
 		ids = append(ids, checkID)

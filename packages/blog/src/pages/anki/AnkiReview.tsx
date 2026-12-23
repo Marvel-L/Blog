@@ -82,9 +82,17 @@ export function AnkiReview({
   const cancelledRef = useRef(false);
   const submittingRef = useRef(false);
   const submitController = useRef<AbortController | null>(null);
-  const queueTargets = useRef(deckId ? [deckId] : decks.filter((deck) => deck.due > 0).map((deck) => deck.id));
+  const queueTargets = useRef(
+    deckId
+      ? decks.find((deck) => deck.id === deckId)?.dailyPracticeEnabled === false
+        ? []
+        : [deckId]
+      : decks.filter((deck) => deck.dailyPracticeEnabled !== false && deck.due > 0).map((deck) => deck.id),
+  );
   const allTargetsRef = useRef<string[]>([]);
-  allTargetsRef.current = decks.filter((deck) => deck.total > 0).map((deck) => deck.id);
+  allTargetsRef.current = decks
+    .filter((deck) => deck.dailyPracticeEnabled !== false && deck.total > 0)
+    .map((deck) => deck.id);
   const readController = useRef<AbortController | null>(null);
   const sessionRef = useRef<HTMLDivElement>(null);
   const [loadToken, setLoadToken] = useState(0);
@@ -131,7 +139,10 @@ export function AnkiReview({
         }
         const sourceCards = loaded
           .flatMap((result) => result.cards)
-          .filter((card) => matchesTag(card, fullPractice && !browse ? null : tag));
+          .filter(
+            (card) =>
+              (browse || card.dailyPracticeEnabled !== false) && matchesTag(card, fullPractice && !browse ? null : tag),
+          );
         const dueIds = new Set(
           loaded.flatMap((result) => ('dueCards' in result ? result.dueCards.map((card) => card.id) : [])),
         );

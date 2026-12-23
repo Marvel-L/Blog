@@ -88,7 +88,7 @@ export function usePracticePaper(userId: string) {
         if (!active && !cards.length) return null;
         if (!creation.current || creation.current.scope !== scope || fresh)
           creation.current = { scope, id: newMutationId() };
-        const value = active
+        let value = active
           ? await fetchPracticeSession(active.id, signal)
           : await createPracticeSession(
               creation.current.id,
@@ -97,6 +97,24 @@ export function usePracticePaper(userId: string) {
               fresh,
               signal,
             );
+        // 活跃试卷保留了创建时的快照；关闭开关后不能从旧试卷恢复这些卡片。
+        // 已提交试卷仍保留历史。无可练卡片时保留服务端草稿，等待以后重新开启。
+        if (active && value.items.some((item) => item.card.dailyPracticeEnabled === false)) {
+          if (!cards.length) {
+            if (!alive.current || signal.aborted || token !== generation.current) return null;
+            ref.current = null;
+            setPaper(null);
+            return null;
+          }
+          creation.current = { scope, id: newMutationId() };
+          value = await createPracticeSession(
+            creation.current.id,
+            scope,
+            cards.map((card) => card.id),
+            true,
+            signal,
+          );
+        }
         if (!alive.current || signal.aborted || token !== generation.current) return null;
         drafts.current = {};
         for (const item of value.items) {

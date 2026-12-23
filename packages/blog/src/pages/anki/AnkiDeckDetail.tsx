@@ -5,7 +5,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnkiCardTags } from './AnkiTags';
 import { matchesTag } from './anki-tags';
-import { fetchDeckCards, fetchDeckTags, type AnkiTag, type AnkiCard, type AnkiDeckSummary } from './anki-api';
+import {
+  fetchDeckCards,
+  fetchDeckTags,
+  updateCardDailyPractice,
+  type AnkiTag,
+  type AnkiCard,
+  type AnkiDeckSummary,
+} from './anki-api';
+import { AnkiDailyPracticeSwitch, AnkiDeckDailyPracticeSwitch } from './AnkiDailyPracticeSwitch';
 import { AnkiMarkdown } from './AnkiMarkdown';
 import { AnkiCardCounts } from './AnkiCardCounts';
 import { AnkiAIDialog } from './AnkiAIDialog';
@@ -119,6 +127,13 @@ export function AnkiDeckDetail({
         </button>
         <h1 className="mt-3 text-2xl font-bold text-ink">{deck.name}</h1>
         <p className="mt-1 text-sm text-zinc-400">{categoryName || '未分类'}</p>
+        <AnkiDeckDailyPracticeSwitch deck={deck} onSaved={onRecorded} />
+        <p className="mt-1 text-xs text-zinc-400">
+          {deck.dailyPracticeEnabled === false
+            ? '卡片库已暂停今日练习，卡片各自的开关仍保留。'
+            : '卡片库和卡片开关都开启时，才参与今日练习。'}
+          随机浏览包含全部卡片。
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {onManageTags && (
             <button
@@ -143,10 +158,20 @@ export function AnkiDeckDetail({
           <button
             type="button"
             className="rounded-full border border-[#087ae9] bg-[#087ae9] px-[17px] py-[9px] text-sm font-medium text-white inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm"
-            disabled={deck.due === 0 || (selectedTag !== null && visibleCards.length === 0)}
+            disabled={
+              deck.dailyPracticeEnabled === false ||
+              deck.due === 0 ||
+              (selectedTag !== null && visibleCards.length === 0)
+            }
             onClick={() => onPractice(selectedTag)}
           >
-            {deck.due === 0 ? '暂无到期' : selectedTag !== null ? '按标签练习' : `练习 ${deck.due} 张`}
+            {deck.dailyPracticeEnabled === false
+              ? '今日练习已关闭'
+              : deck.due === 0
+                ? '暂无到期'
+                : selectedTag !== null
+                  ? '按标签练习'
+                  : `练习 ${deck.due} 张`}
           </button>
         </div>
       </div>
@@ -255,6 +280,18 @@ export function AnkiDeckDetail({
                     </button>
                   </div>
                 </div>
+                <AnkiDailyPracticeSwitch
+                  enabled={card.dailyPracticeEnabled !== false}
+                  label={`${card.question}参与今日练习`}
+                  onChange={async (enabled, signal) => {
+                    const updated = await updateCardDailyPractice(card, enabled, signal);
+                    if (updated.dailyPracticeEnabled !== enabled) throw new Error('开关保存结果无效，请刷新后重试');
+                    if (signal.aborted) return;
+                    generation.current += 1;
+                    setCards((current) => current?.map((item) => (item.id === updated.id ? updated : item)) ?? null);
+                    onRecorded?.();
+                  }}
+                />
                 <AnkiCardTags tags={card.tags} onSelect={selectTag} />
                 <p className="mt-1 text-xs text-zinc-400">下次到期 {formatDue(card.dueAt)}</p>
                 <AnkiCardCounts card={card} />

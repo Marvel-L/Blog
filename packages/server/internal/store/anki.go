@@ -11,10 +11,11 @@ import (
 
 // Anki 相关的领域错误。HTTP 层据此映射状态码。
 var (
-	ErrAnkiNotFound      = errors.New("anki object not found")
-	ErrAnkiVersion       = errors.New("anki card version conflict")
-	ErrAnkiNotDue        = errors.New("anki card is not due yet")
-	ErrAnkiDuplicateName = errors.New("anki category name already exists")
+	ErrAnkiNotFound         = errors.New("anki object not found")
+	ErrAnkiVersion          = errors.New("anki card version conflict")
+	ErrAnkiNotDue           = errors.New("anki card is not due yet")
+	ErrAnkiDuplicateName    = errors.New("anki category name already exists")
+	ErrAnkiPracticeDisabled = errors.New("anki daily practice is disabled")
 )
 
 // 上海时区：日统计与自然日边界一律以 Asia/Shanghai 为准，客户端时钟不参与调度。
@@ -38,9 +39,10 @@ type AnkiCategory struct {
 	Name string `json:"name"`
 }
 type AnkiDeck struct {
-	ID         string `json:"id"`
-	CategoryID string `json:"categoryId"`
-	Name       string `json:"name"`
+	ID                   string `json:"id"`
+	CategoryID           string `json:"categoryId"`
+	Name                 string `json:"name"`
+	DailyPracticeEnabled bool   `json:"dailyPracticeEnabled"`
 }
 type AnkiDeckStats struct {
 	AnkiDeck
@@ -50,22 +52,23 @@ type AnkiDeckStats struct {
 	Due     int `json:"due"`
 }
 type AnkiCard struct {
-	ID            string    `json:"id"`
-	DeckID        string    `json:"deckId"`
-	Question      string    `json:"question"`
-	Tags          []string  `json:"tags"`
-	Answer        string    `json:"answer"`
-	DueAt         time.Time `json:"dueAt"`
-	IntervalDays  int       `json:"intervalDays"`
-	Repetitions   int       `json:"repetitions"`
-	EaseFactor    float64   `json:"easeFactor"`
-	ReviewCount   int       `json:"reviewCount"`
-	Version       int       `json:"version"`
-	PracticeCount int       `json:"practiceCount"`
-	CorrectCount  int       `json:"correctCount"`
-	HardCount     int       `json:"hardCount"`
-	WrongCount    int       `json:"wrongCount"`
-	CustomCount   int       `json:"customCount"`
+	ID                   string    `json:"id"`
+	DeckID               string    `json:"deckId"`
+	Question             string    `json:"question"`
+	Tags                 []string  `json:"tags"`
+	Answer               string    `json:"answer"`
+	DueAt                time.Time `json:"dueAt"`
+	IntervalDays         int       `json:"intervalDays"`
+	Repetitions          int       `json:"repetitions"`
+	EaseFactor           float64   `json:"easeFactor"`
+	ReviewCount          int       `json:"reviewCount"`
+	Version              int       `json:"version"`
+	PracticeCount        int       `json:"practiceCount"`
+	CorrectCount         int       `json:"correctCount"`
+	HardCount            int       `json:"hardCount"`
+	WrongCount           int       `json:"wrongCount"`
+	CustomCount          int       `json:"customCount"`
+	DailyPracticeEnabled bool      `json:"dailyPracticeEnabled"`
 }
 type AnkiHistoryDay struct {
 	Date        string `json:"date"`
@@ -173,7 +176,7 @@ func scanCard(row pgx.Row) (AnkiCard, error) {
 	return c, err
 }
 
-const ankiCardColumns = `id::text, deck_id::text, question, answer, due_at, interval_days, repetitions, ease_factor, review_count, version, practice_count, correct_count, hard_count, wrong_count, custom_count, tags`
+const ankiCardColumns = `id::text, deck_id::text, question, answer, due_at, interval_days, repetitions, ease_factor, review_count, version, practice_count, correct_count, hard_count, wrong_count, custom_count, tags, daily_practice_enabled`
 
 func (s *Store) CreateAnkiCategory(ctx context.Context, userID, name string) (AnkiCategory, error) {
 	var c AnkiCategory
@@ -188,11 +191,12 @@ func (s *Store) CreateAnkiCategory(ctx context.Context, userID, name string) (An
 	return c, nil
 }
 
-func (s *Store) CreateAnkiDeck(ctx context.Context, userID, categoryID, name string) (AnkiDeck, error) {
+func (s *Store) CreateAnkiDeck(ctx context.Context, userID, categoryID, name string, dailyPractice ...bool) (AnkiDeck, error) {
 	var d AnkiDeck
-	err := s.Pool.QueryRow(ctx, `INSERT INTO anki_decks(id,category_id,user_id,name)
-	 SELECT $1,id,$2,$3 FROM anki_categories WHERE id=$4 AND user_id=$2 RETURNING id::text,category_id::text,name`,
-		uuid(), userID, name, categoryID).Scan(&d.ID, &d.CategoryID, &d.Name)
+	enabled := len(dailyPractice) == 0 || dailyPractice[0]
+	err := s.Pool.QueryRow(ctx, `INSERT INTO anki_decks(id,category_id,user_id,name,daily_practice_enabled)
+	 SELECT $1,id,$2,$3,$5 FROM anki_categories WHERE id=$4 AND user_id=$2 RETURNING id::text,category_id::text,name,daily_practice_enabled`,
+		uuid(), userID, name, categoryID, enabled).Scan(&d.ID, &d.CategoryID, &d.Name, &d.DailyPracticeEnabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AnkiDeck{}, ErrAnkiNotFound
 	}
@@ -339,7 +343,8 @@ func (s *Store) AnkiQueue(ctx context.Context, userID, deckID string) ([]AnkiCar
 		return nil, time.Time{}, err
 	}
 	rows, err := s.Pool.Query(ctx, `SELECT `+ankiCardColumns+` FROM anki_cards
-	 WHERE deck_id=$1 AND user_id=$2 AND due_at<=clock_timestamp()
+	 WHERE deck_id=$1 AND user_id=$2 AND daily_practice_enabled AND due_at<=clock_timestamp()
+	 AND EXISTS(SELECT 1 FROM anki_decks WHERE id=$1 AND user_id=$2 AND daily_practice_enabled)
 	 ORDER BY (review_count=0), due_at, created_at, id`, deckID, userID)
 	if err != nil {
 		return nil, time.Time{}, err
@@ -419,6 +424,17 @@ func (s *Store) reviewAnkiCard(ctx context.Context, userID, cardID string, versi
 		}
 		// 同 payload 重放：直接返回当前卡片，不重复推进/计数。
 		return c, tx.Commit(ctx)
+	}
+	// 开关在读取队列后仍可能变化；到期评价按当前库与卡片状态再次校验。
+	// 幂等重放已优先放行，全量浏览的主动练习仍允许评价关闭的卡片。
+	if mode == "due" {
+		var deckEnabled bool
+		if err = tx.QueryRow(ctx, "SELECT daily_practice_enabled FROM anki_decks WHERE id=$1 AND user_id=$2", c.DeckID, userID).Scan(&deckEnabled); err != nil {
+			return AnkiCard{}, err
+		}
+		if !c.DailyPracticeEnabled || !deckEnabled {
+			return AnkiCard{}, ErrAnkiPracticeDisabled
+		}
 	}
 	// 未到期守卫：合法重放已在上面放行；新评价必须 c.DueAt<=dbNow，拒绝提前自评（含伪造直接请求）。
 	if mode == "due" && c.DueAt.After(dbNow) {
@@ -516,11 +532,11 @@ func (s *Store) AnkiDashboard(ctx context.Context, userID string, historyDays in
 	if err = rows.Err(); err != nil {
 		return out, err
 	}
-	rows, err = s.Pool.Query(ctx, `SELECT d.id::text,d.category_id::text,d.name,
+	rows, err = s.Pool.Query(ctx, `SELECT d.id::text,d.category_id::text,d.name,d.daily_practice_enabled,
 	 COUNT(c.id),
 	 COUNT(c.id) FILTER (WHERE c.review_count>0),
 	 COUNT(c.id) FILTER (WHERE c.interval_days>= $2),
-	 COUNT(c.id) FILTER (WHERE c.due_at<= clock_timestamp())
+	 COUNT(c.id) FILTER (WHERE d.daily_practice_enabled AND c.daily_practice_enabled AND c.due_at<= clock_timestamp())
 	 FROM anki_decks d LEFT JOIN anki_cards c ON c.deck_id=d.id
 	 WHERE d.user_id=$1 GROUP BY d.id ORDER BY d.created_at,d.id`, userID, AnkiStableDays)
 	if err != nil {
@@ -529,7 +545,7 @@ func (s *Store) AnkiDashboard(ctx context.Context, userID string, historyDays in
 	out.Decks = []AnkiDeckStats{}
 	for rows.Next() {
 		var d AnkiDeckStats
-		if err = rows.Scan(&d.ID, &d.CategoryID, &d.Name, &d.Total, &d.Learned, &d.Stable, &d.Due); err != nil {
+		if err = rows.Scan(&d.ID, &d.CategoryID, &d.Name, &d.DailyPracticeEnabled, &d.Total, &d.Learned, &d.Stable, &d.Due); err != nil {
 			rows.Close()
 			return out, err
 		}
@@ -575,5 +591,5 @@ func (s *Store) AnkiDashboard(ctx context.Context, userID string, historyDays in
 
 // scanCardScans 返回按 ankiCardColumns 顺序的扫描目标（便于 QueryRow/Scan 复用）。
 func scanCardScans(c *AnkiCard) []any {
-	return []any{&c.ID, &c.DeckID, &c.Question, &c.Answer, &c.DueAt, &c.IntervalDays, &c.Repetitions, &c.EaseFactor, &c.ReviewCount, &c.Version, &c.PracticeCount, &c.CorrectCount, &c.HardCount, &c.WrongCount, &c.CustomCount, &c.Tags}
+	return []any{&c.ID, &c.DeckID, &c.Question, &c.Answer, &c.DueAt, &c.IntervalDays, &c.Repetitions, &c.EaseFactor, &c.ReviewCount, &c.Version, &c.PracticeCount, &c.CorrectCount, &c.HardCount, &c.WrongCount, &c.CustomCount, &c.Tags, &c.DailyPracticeEnabled}
 }

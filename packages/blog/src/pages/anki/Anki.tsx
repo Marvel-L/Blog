@@ -22,6 +22,7 @@ import { AnkiSyncStatus } from './AnkiSyncStatus';
 import { AnkiReview } from './AnkiReview';
 import { AnkiBrowse } from './AnkiBrowse';
 import { AnkiDeckDetail } from './AnkiDeckDetail';
+import { AnkiDeckDailyPracticeSwitch } from './AnkiDailyPracticeSwitch';
 import { AnkiStats } from './AnkiStats';
 import { AnkiActivityLog } from './AnkiActivityLog';
 import { AnkiDialogs, type AnkiDialogState } from './AnkiDialogs';
@@ -606,6 +607,7 @@ function AnkiWorkspace({
       {view.name === 'overview' && (
         <AnkiOverview
           dashboard={dashboard}
+          onSettingsSaved={refresh}
           onOpenStats={() => onViewChange({ name: 'stats' })}
           onOpenDeck={(deckId) => onViewChange({ name: 'deck', deckId })}
           onStartPractice={(deckId) => onViewChange({ name: 'review', deckId })}
@@ -649,6 +651,7 @@ function AnkiWorkspace({
 
 interface OverviewProps {
   dashboard: NormalizedDashboard;
+  onSettingsSaved: () => void;
   onOpenStats: () => void;
   onOpenDeck: (deckId: string) => void;
   onStartPractice: (deckId: string | null) => void;
@@ -720,6 +723,7 @@ function computeStreak(history: ReadonlyArray<{ date: string; reviews: number }>
 
 function AnkiOverview({
   dashboard,
+  onSettingsSaved,
   onOpenStats,
   onOpenDeck,
   onStartPractice,
@@ -731,7 +735,7 @@ function AnkiOverview({
   const [categoryFilter, setCategoryFilter] = useState('全部');
   const [search, setSearch] = useState('');
 
-  const totalDue = dashboard.decks.reduce((sum, deck) => sum + deck.due, 0);
+  const totalDue = dashboard.decks.reduce((sum, deck) => sum + (deck.dailyPracticeEnabled === false ? 0 : deck.due), 0);
   const learned = dashboard.decks.reduce((sum, deck) => sum + deck.learned, 0);
   const done = dashboard.todayCards;
   const goal = dashboard.goal;
@@ -942,6 +946,7 @@ function AnkiOverview({
                         {categoryName.get(deck.categoryId) ?? '未分类'}
                       </span>
                     </h3>
+                    <AnkiDeckDailyPracticeSwitch deck={deck} onSaved={onSettingsSaved} />
                   </div>
                   <div className="col-start-2 text-sm min-[1000px]:col-auto">
                     <div className="mb-[9px] flex gap-[18px] text-sm" style={{ color: T.muted }}>
@@ -959,15 +964,23 @@ function AnkiOverview({
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: T.accent }} />
                     </div>
                     <small className="mt-[7px] block text-sm" style={{ color: T.muted }}>
-                      已学 {deck.learned}/{deck.total} · 熟练 {deck.stable} · 待练 {deck.due}
+                      已学 {deck.learned}/{deck.total} · 熟练 {deck.stable} · 待练{' '}
+                      {deck.dailyPracticeEnabled === false ? 0 : deck.due}
                     </small>
                   </div>
                   <div className="col-start-2 flex flex-wrap items-center gap-[8px] min-[1000px]:col-auto min-[1000px]:justify-end min-[1000px]:gap-[10px]">
                     <PillButton text disabled={deck.total === 0} onClick={() => onBrowse(deck.id)}>
                       随机浏览
                     </PillButton>
-                    <PillButton disabled={deck.due === 0} onClick={() => onStartPractice(deck.id)}>
-                      {deck.due > 0 ? `练习 ${deck.due} 张` : '暂无到期'}
+                    <PillButton
+                      disabled={deck.dailyPracticeEnabled === false || deck.due === 0}
+                      onClick={() => onStartPractice(deck.id)}
+                    >
+                      {deck.dailyPracticeEnabled === false
+                        ? '今日练习已关闭'
+                        : deck.due > 0
+                          ? `练习 ${deck.due} 张`
+                          : '暂无到期'}
                     </PillButton>
                   </div>
                 </li>
@@ -980,7 +993,7 @@ function AnkiOverview({
           className="mt-[28px] flex flex-wrap items-center justify-between gap-3 text-sm"
           style={{ color: T.muted }}
         >
-          <span>随机浏览按遗忘优先级推荐，主动自评后更新复习安排。</span>
+          <span>今日练习开关只控制练习资格；随机浏览始终包含库内全部卡片。</span>
           <button
             type="button"
             className="font-medium hover:opacity-80"
