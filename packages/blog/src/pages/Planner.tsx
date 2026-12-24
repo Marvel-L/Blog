@@ -58,6 +58,7 @@ export const Planner = () => {
   const mounted = useRef(false);
   const projectFileLoaded = useRef(false);
   const anonymousBaseline = useRef<MonthlyPlannerState | null>(null);
+  const projectTemplate = useRef<MonthlyPlannerState | undefined>(undefined);
   const anonymousEdited = useRef(false);
   const writeGeneration = useRef(0);
   const notify = useCallback((text: string, restore?: () => void) => {
@@ -124,6 +125,7 @@ export const Planner = () => {
         if (!response.ok) throw new Error('项目文件读取失败');
         let projectState = parsePlannerMarkdown(await response.text());
         if (!mounted.current || controller.signal.aborted) return;
+        projectTemplate.current = projectState;
         try {
           // Static Pages cannot write its Markdown file; keep the visitor's saved edits on refresh.
           if (!import.meta.env.DEV) {
@@ -486,7 +488,14 @@ export const Planner = () => {
           <div className="planner-layout" data-primary={primary}>
             {ready ? (
               <Suspense fallback={<DailyPanel daily={guestDaily} today={today} onConnect={connect} notify={notify} />}>
-                <PlannerSync state={state} onApply={applySynced} user={user} today={today} notify={notify} />
+                <PlannerSync
+                  state={state}
+                  projectTemplate={projectTemplate.current}
+                  onApply={applySynced}
+                  user={user}
+                  today={today}
+                  notify={notify}
+                />
               </Suspense>
             ) : (
               <DailyPanel daily={guestDaily} today={today} onConnect={connect} notify={notify} />

@@ -33,6 +33,14 @@ func (s *Store) Planner(ctx context.Context, userID string) (PlannerSnapshot, er
 }
 
 func (s *Store) SavePlanner(ctx context.Context, userID string, base int64, mutation string, state json.RawMessage, markdown string, githubEnabled bool) (PlannerSnapshot, bool, error) {
+	return s.writePlanner(ctx, userID, base, mutation, state, markdown, githubEnabled, false)
+}
+
+func (s *Store) RestorePlanner(ctx context.Context, userID string, base int64, mutation string, state json.RawMessage, markdown string, githubEnabled bool) (PlannerSnapshot, bool, error) {
+	return s.writePlanner(ctx, userID, base, mutation, state, markdown, githubEnabled, true)
+}
+
+func (s *Store) writePlanner(ctx context.Context, userID string, base int64, mutation string, state json.RawMessage, markdown string, githubEnabled, restoring bool) (PlannerSnapshot, bool, error) {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return PlannerSnapshot{}, false, err
@@ -60,8 +68,10 @@ func (s *Store) SavePlanner(ctx context.Context, userID string, base int64, muta
 	if v.Revision != base {
 		return v, true, nil
 	}
-	if err = recordReportChanges(ctx, tx, userID, "planner_monthly", v.State, state, mutation); err != nil {
-		return v, false, err
+	if !restoring {
+		if err = recordReportChanges(ctx, tx, userID, "planner_monthly", v.State, state, mutation); err != nil {
+			return v, false, err
+		}
 	}
 	status := "disabled"
 	var next any
@@ -79,6 +89,40 @@ func (s *Store) SavePlanner(ctx context.Context, userID string, base int64, muta
 		return v, false, err
 	}
 	return v, false, tx.Commit(ctx)
+}
+
+type PlannerHistoryEntry struct {
+	Revision  int64     `json:"revision"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	TaskCount int       `json:"taskCount"`
+}
+
+func (s *Store) PlannerHistory(ctx context.Context, userID string) ([]PlannerHistoryEntry, error) {
+	rows, err := s.Pool.Query(ctx, `SELECT revision,updated_at,task_count FROM monthly_planner_history
+		WHERE user_id=$1 ORDER BY revision DESC LIMIT 30`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []PlannerHistoryEntry{}
+	for rows.Next() {
+		var e PlannerHistoryEntry
+		if err := rows.Scan(&e.Revision, &e.UpdatedAt, &e.TaskCount); err != nil {
+			return nil, err
+		}
+		result = append(result, e)
+	}
+	return result, rows.Err()
+}
+
+func (s *Store) PastPlanner(ctx context.Context, userID string, revision int64) (PlannerSnapshot, error) {
+	var v PlannerSnapshot
+	err := s.Pool.QueryRow(ctx, `SELECT revision,updated_at,state FROM monthly_planner_history
+		WHERE user_id=$1 AND revision=$2`, userID, revision).Scan(&v.Revision, &v.UpdatedAt, &v.State)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return v, nil
+	}
+	return v, err
 }
 
 func (s *Store) PendingPlannerCommits(ctx context.Context, limit int) ([]PlannerCommit, error) {

@@ -7,10 +7,11 @@ import {
   saveAuthorization,
   type Authorization,
 } from '../trend/authorization';
-import { parsePlannerState, type MonthlyPlannerState } from './model';
+import { goalCount, parsePlannerState, type MonthlyPlannerState } from './model';
 import { apiOrigin, authorizationStorage, plannerTransport } from './api';
 import { useDailyPlanner } from './useDailyPlanner';
 import { DailyPanel } from './DailyPanel';
+import { PlannerRecovery } from './PlannerRecovery';
 import { PlannerSyncError, PlannerSynchronizer, type PlannerSyncUser, type PlannerSyncView } from './sync';
 
 const secret = () =>
@@ -42,12 +43,14 @@ const initialView: PlannerSyncView = {
 
 export default function PlannerSync({
   state,
+  projectTemplate,
   onApply,
   user,
   today,
   notify,
 }: {
   state: MonthlyPlannerState;
+  projectTemplate?: MonthlyPlannerState;
   onApply: (state: MonthlyPlannerState, user: PlannerSyncUser | null) => void;
   user: PlannerSyncUser | null;
   today: string;
@@ -62,10 +65,15 @@ export default function PlannerSync({
   const mounted = useRef(false);
   const applyRef = useRef(onApply);
   const initial = useRef(state);
+  const template = useRef(projectTemplate);
   const authorization = useRef<Authorization | null>(null);
   const popupCleanup = useRef<() => void>(() => {});
   const connectGeneration = useRef(0);
   const [open, setOpen] = useState(false);
+  const [overwrite, setOverwrite] = useState<{
+    conflict: PlannerSyncView['conflict'];
+    local: MonthlyPlannerState;
+  } | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const orb = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -74,7 +82,10 @@ export default function PlannerSync({
     return () => window.removeEventListener('dblog-planner-sync-open', show);
   }, []);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setOverwrite(null);
+      return;
+    }
     panel.current?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -111,6 +122,8 @@ export default function PlannerSync({
         if (mounted.current) setView(next);
       },
       { getItem: (key) => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) },
+      undefined,
+      template.current,
     );
     engine.current = synchronizer;
     let origin = '';
@@ -409,10 +422,48 @@ export default function PlannerSync({
             </p>
             {view.conflict && (
               <div className="planner-conflict">
-                <p>本地计划与云端版本 {view.conflict.revision} 不同，请选择保留内容。</p>
+                <p>
+                  所有月份：本地 {goalCount(state)} 条，云端第 {view.conflict.revision} 版有{' '}
+                  {goalCount(view.conflict.state)} 条。
+                </p>
                 <button onClick={() => engine.current?.resolve(true)}>采用云端</button>
-                <button onClick={() => engine.current?.resolve(false)}>保留本地并上传</button>
+                {overwrite?.conflict === view.conflict && overwrite?.local === state ? (
+                  <>
+                    <p role="alert">
+                      {goalCount(state) === 0
+                        ? '本地是空计划，继续将清空云端所有月份。'
+                        : '继续会用本地计划替换云端所有月份。'}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setOverwrite(null);
+                        engine.current?.resolve(false);
+                      }}
+                    >
+                      确认替换云端月计划
+                    </button>
+                    <button onClick={() => setOverwrite(null)}>取消替换</button>
+                  </>
+                ) : (
+                  <button onClick={() => setOverwrite({ conflict: view.conflict, local: state })}>
+                    保留本地并上传
+                  </button>
+                )}
               </div>
+            )}
+            {view.user && (
+              <PlannerRecovery
+                key={view.user.id}
+                userId={view.user.id}
+                token={authorization.current?.token ?? ''}
+                current={state}
+                revision={view.revision}
+                blocked={view.pending || !!view.conflict || view.syncing || view.connecting}
+                onRestore={(candidate, rev) => {
+                  if (!engine.current || !view.user) throw new Error('请先连接云端月计划');
+                  engine.current.restore(candidate, rev, view.user.id);
+                }}
+              />
             )}
             {daily.view.conflict && (
               <div className="planner-conflict">

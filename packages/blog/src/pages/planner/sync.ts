@@ -15,7 +15,12 @@ export type PlannerSnapshot<S = MonthlyPlannerState> = {
   githubCommittedAt?: string | null;
 };
 export type PlannerSyncResponse<S = MonthlyPlannerState> = { user: PlannerSyncUser; planner: PlannerSnapshot<S> };
-export type PlannerMutation<S = MonthlyPlannerState> = { baseRevision: number; mutationId: string; state: S };
+export type PlannerMutation<S = MonthlyPlannerState> = {
+  baseRevision: number;
+  mutationId: string;
+  state: S;
+  restoreFor?: string;
+};
 export type PlannerTransport<S = MonthlyPlannerState> = {
   load: (signal: AbortSignal) => Promise<PlannerSyncResponse<S>>;
   save: (mutation: PlannerMutation<S>, signal: AbortSignal) => Promise<PlannerSyncResponse<S>>;
@@ -31,6 +36,7 @@ export type PlannerSyncView<S = MonthlyPlannerState> = {
   error: string | null;
   errorStatus?: number;
   confirmedAt: string | null;
+  revision?: number;
 };
 export class PlannerSyncError extends Error {
   constructor(
@@ -110,6 +116,7 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
     private publish: (view: PlannerSyncView<S>) => void,
     private storage: Pick<Storage, 'getItem' | 'setItem'>,
     private codec: PlannerCodec<S> = monthlyCodec as unknown as PlannerCodec<S>,
+    private projectTemplate?: S,
   ) {
     this.local = initial;
   }
@@ -126,6 +133,7 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
       error: this.error,
       errorStatus: this.errorStatus,
       confirmedAt: this.confirmedAt,
+      revision: this.base?.revision,
     });
   }
   private persist() {
@@ -200,7 +208,9 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
       this.apply(this.local, this.user);
       this.accept(
         response.planner,
-        !saved && (this.codec.isEmpty?.(this.local) ?? this.codec.same(this.local, this.codec.empty())),
+        !saved &&
+          ((this.projectTemplate !== undefined && this.codec.same(this.local, this.projectTemplate)) ||
+            (this.codec.isEmpty?.(this.local) ?? this.codec.same(this.local, this.codec.empty()))),
       );
     } catch (cause) {
       if (generation === this.generation) {
@@ -287,7 +297,11 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
         this.pending = null;
         this.conflict = null;
         this.githubStatus = response.planner.githubStatus;
-        this.status = this.codec.same(this.local, this.base.state) ? '已同步到云端' : '有修改待上传';
+        this.status = this.codec.same(this.local, this.base.state)
+          ? mutation.restoreFor
+            ? '月计划已恢复并同步'
+            : '已同步到云端'
+          : '有修改待上传';
         this.persist();
         this.view();
       } else this.accept(response.planner);
@@ -298,8 +312,15 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
           this.disconnect();
           return;
         }
+        const staleRestore = this.pending?.restoreFor && this.codec.same(this.local, this.pending.state);
         this.pending = null;
-        this.accept(cause.snapshot.planner as PlannerSnapshot<S>);
+        const remote = cause.snapshot.planner as PlannerSnapshot<S>;
+        if (staleRestore && remote.state) this.replace(remote.state);
+        this.accept(remote);
+        if (staleRestore) {
+          this.error = this.status = '恢复未执行：云端已更新，请重新预览。';
+          this.view();
+        }
       } else if (cause instanceof PlannerSyncError && cause.status === 401) {
         this.disconnect();
         this.status = cause.message;
@@ -316,6 +337,39 @@ export class PlannerSynchronizer<S = MonthlyPlannerState> {
         if (succeeded && !this.conflict && !this.codec.same(this.local, this.base?.state ?? null)) this.schedule();
       }
     }
+  }
+  restore(candidate: S, expectedRevision: number, userID: string) {
+    if (
+      !this.user ||
+      this.user.id !== userID ||
+      !this.base ||
+      !this.transport ||
+      this.busy ||
+      this.pending ||
+      this.conflict ||
+      this.base.revision !== expectedRevision ||
+      !this.codec.same(this.local, this.base.state)
+    ) {
+      throw new Error('当前月计划已变化或尚未同步，请同步后重新预览。');
+    }
+    if (this.codec.same(candidate, this.local)) throw new Error('所选备份与当前月计划相同，无需恢复。');
+    const prior = this.local;
+    this.local = candidate;
+    this.pending = {
+      baseRevision: expectedRevision,
+      mutationId: crypto.randomUUID(),
+      state: candidate,
+      restoreFor: userID,
+    };
+    try {
+      this.persist();
+    } catch {
+      this.local = prior;
+      this.pending = null;
+      throw new Error('本机无法保存恢复请求，云端未更改。');
+    }
+    this.apply(candidate, this.user);
+    void this.tick();
   }
   resolve(useCloud: boolean) {
     const remote = this.conflict;

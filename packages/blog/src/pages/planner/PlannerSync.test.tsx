@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PlannerSync from './PlannerSync';
+import { plannerDraftKey } from './sync';
+import { emptyPlannerState } from './model';
 
 const state = { version: 1 as const, months: { '2026-11': [{ id: 'task', text: '保留目标', completed: false }] } };
 beforeEach(() => {
@@ -17,6 +19,32 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('空草稿替换有任务的云端版本前必须明确二次确认', async () => {
+  vi.stubEnv('VITE_DEPLOY_TARGET', 'cloud');
+  const user = { id: 'alice', login: 'alice', name: 'Alice' };
+  const empty = emptyPlannerState();
+  localStorage.setItem(
+    plannerDraftKey(user.id),
+    JSON.stringify({
+      state: empty,
+      base: { state, revision: 1, updatedAt: null },
+      pending: null,
+    }),
+  );
+  const fetcher = vi.fn(async () => Response.json({ user, planner: { state, revision: 2, updatedAt: null } }));
+  vi.stubGlobal('fetch', fetcher);
+  render(<PlannerSync state={empty} onApply={vi.fn()} user={null} today="2026-11-09" notify={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: /^云端同步：/ }));
+  const choose = await screen.findByRole('button', { name: '保留本地并上传' });
+  fireEvent.click(choose);
+  expect(screen.getByRole('alert')).toHaveTextContent('清空云端所有月份');
+  expect(screen.getByText(/本地 0 条，云端第 2 版有 1 条/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '取消替换' }));
+  expect(screen.getByRole('button', { name: '保留本地并上传' })).toBeInTheDocument();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(localStorage.getItem(plannerDraftKey(user.id))!).base.revision).toBe(1);
 });
 
 it.each(['cloud', 'pages'])('%s 的同步球在 SSR 与首帧只按部署类型预留账号位置', async (target) => {

@@ -1030,6 +1030,39 @@
   line-height: 1.8;
   margin-top: 12px;
 }
+.planner-history {
+  border-top: 1px solid var(--planner-line);
+  margin-top: 12px;
+  padding-top: 8px;
+  font-size: 12px;
+}
+.planner-history button,
+.planner-history summary {
+  color: var(--planner-accent);
+  text-align: left;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.planner-history-body {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.planner-history-body > ul,
+.planner-history-months {
+  max-height: 10rem;
+  overflow-y: auto;
+}
+.planner-history-body input {
+  display: block;
+  max-width: 100%;
+  margin: 5px 0;
+}
+.planner-history-preview {
+  padding: 8px;
+  border: 1px solid var(--planner-line);
+  border-radius: 8px;
+}
 .planner-backdrop {
   position: fixed;
   inset: 0;

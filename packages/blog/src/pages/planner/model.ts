@@ -19,6 +19,8 @@ export type MonthlyPlannerState = {
 export const PLANNER_STORAGE_KEY = 'd-blog-monthly-planner-v1';
 export const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 export const emptyPlannerState = (): MonthlyPlannerState => ({ version: 1, months: {} });
+export const goalCount = (state: MonthlyPlannerState | null) =>
+  Object.values(state?.months ?? {}).reduce((sum, tasks) => sum + tasks.length, 0);
 
 const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const TASK_ID = /^[A-Za-z0-9_-]{1,120}$/;
